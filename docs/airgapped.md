@@ -47,7 +47,7 @@ The release's `.gitignore` keeps `wheelhouse/` tracked. In Workbench:
 
 1. Choose **New Project → AMPs**, or **Git** with the AMP option.
 2. Use the internal URL and choose the **Python 3.11 JupyterLab Standard** runtime.
-3. The four AMP steps run by themselves, and **Semantic Forge** appears under Applications.
+3. The AMP's single setup job runs by itself, and **Semantic Forge** appears under Applications.
 
 Administrators can also add the internal URL to the AMP catalog, so every team can deploy it with one click.
 
@@ -66,7 +66,7 @@ If the API is not available, it prints the exact settings to create the applicat
 
 ### C. The project already exists (updating packages only)
 
-Upload `wheelhouse-<v>.zip` into the project root and rerun the AMP jobs. The archive is extracted to `wheelhouse/` automatically.
+Upload `wheelhouse-<v>.zip` into the project root and rerun the *Set up Semantic Forge* job. The archive is extracted to `wheelhouse/` automatically.
 
 ## 3. Configure for production
 
@@ -87,7 +87,7 @@ Upload `wheelhouse-<v>.zip` into the project root and rerun the AMP jobs. The ar
 
 ## Package source rules (all automatic)
 
-The AMP's step 0 picks the first of these that exists:
+The setup job picks the first of these that exists:
 
 1. `SF_PIP_FIND_LINKS`: a wheel folder or a `.zip`/`.tar.gz` of one, anywhere (for example a shared mount).
 2. `wheelhouse/` in the project, or an uploaded `wheelhouse*.zip` / `wheelhouse*.tar.gz` in the project root.

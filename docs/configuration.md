@@ -19,18 +19,31 @@ A value set by the environment or the file shows in the UI as locked, with its s
 | `SF_ADMIN_USERS` | — | comma-separated administrators (required in enterprise mode) |
 | `SF_HOST`, `SF_PORT` | `127.0.0.1`, `CDSW_APP_PORT` or 8100 | bind address |
 | `SF_LOG_LEVEL` | `INFO` | JSON logs on stdout, secrets scrubbed |
-| `SF_INSTALL_DEMO` | `true` | install the refinery demo pack during AMP setup |
-| `SF_PIP_FIND_LINKS` | — | offline wheelhouse directory |
+| `SF_INSTALL_DEMO` | `true` in demo mode, `false` in enterprise | optional override: install the refinery demo pack during setup |
+| `SF_PIP_FIND_LINKS` | auto-detected | optional: a wheel folder or archive outside the project (a bundled `wheelhouse/` needs nothing) |
+| `SF_FORCE_REINSTALL` | `false` | optional: reinstall dependencies even if unchanged |
+
+The AMP declares only the five security-bootstrap variables (`SF_MODE`, `SF_AUTH_MODE`, `SF_TRUSTED_USER_HEADER`,
+`SF_ADMIN_USERS`, `SF_SECRET_KEY`). They stay out of the browser on purpose: changing how people sign in, or the key that
+encrypts secrets, must not be possible from inside the application. Everything else is configured in **Admin and settings**:
+
+- Impala (caller identity defaults to `impersonate`);
+- Atlas;
+- the LLM endpoint;
+- TLS trust;
+- policies, documents, agent access and demo packs.
+
+The other variables in this page remain available as optional overrides.
 
 ## Helios (read by Helios itself; shown locked in the UI)
 
 | Variable | Maps to |
 |---|---|
-| `HELIOS_PROFILE=workbench` | enables the Workbench variables below |
+| `HELIOS_PROFILE=workbench` | enables the Workbench variables below (set automatically on Workbench) |
 | `INFERENCE_BASE_URL`, `INFERENCE_MODEL`, `INFERENCE_TOKEN` / `INFERENCE_API_KEY` | `[llm]` (OpenAI-compatible provider) |
 | `LLM_PROVIDER` | `llm.provider` |
 | `IMPALA_HOST`, `IMPALA_PORT`, `IMPALA_DATABASE`, `IMPALA_HTTP_PATH` | `[connections.default]` (engine `impala`) |
-| `IMPALA_PROXY_DELEGATION=true` | `identity = "impersonate"` |
+| `IMPALA_PROXY_DELEGATION=true` | `identity = "impersonate"` (also the default when unset) |
 | `WORKLOAD_USER`, `WORKLOAD_PASSWORD` | Impala service credentials |
 | `ATLAS_BASE`, `ATLAS_USER`, `ATLAS_PASS`, `ATLAS_VERIFY_SSL` | `[catalogs.default]` (catalog `atlas`) |
 | `HELIOS_DATA_DIR` | Helios data directory (the AMP sets it inside the project) |

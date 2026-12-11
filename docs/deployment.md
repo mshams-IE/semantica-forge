@@ -5,14 +5,22 @@
 Requirements: a Python 3.11+ runtime (JupyterLab Standard), 2 vCPU / 8 GiB for the
 application, about 2 GB of project disk. No GPU is needed: inference is a remote endpoint.
 
-The AMP runs these steps in order. Each one is idempotent and can be rerun from the Jobs page.
+The AMP has two parts:
+
+1. **One setup job**, *Set up Semantic Forge* (`amp/setup.py`). It starts one session and runs the three steps below in order.
+   It stops at the first failure with that step's message. Rerun it from the Jobs page: every step is idempotent.
+2. **The application.**
 
 | Step | Script | What it does |
 |---|---|---|
-| 0 | `amp/0_check_runtime.py` | Python version, disk space, prebuilt UI present, wheelhouse path valid |
-| 1 | `amp/1_install_dependencies.py` | `pip install -r backend/requirements.lock` (index, `PIP_INDEX_URL` mirror or `SF_PIP_FIND_LINKS` wheelhouse), then the app |
-| 2 | `amp/2_initialize.py` | app database migrations, Helios registry and artifact directories, demo pack (`SF_INSTALL_DEMO`), Helios health |
+| 1 | `amp/0_check_runtime.py` | checks the Python version, disk space and that the prebuilt UI is present; detects the package source (bundled wheelhouse, uploaded `wheelhouse*.zip`, `PIP_INDEX_URL` mirror, or pypi.org) and verifies a wheelhouse before installing |
+| 2 | `amp/1_install_dependencies.py` | `pip install -r backend/requirements.lock` from that source (`--no-index` for a wheelhouse), then the app; skipped when unchanged |
+| 3 | `amp/2_initialize.py` | app database migrations, Helios registry and artifact directories, demo pack (demo mode only, once), Helios health |
 | app | `amp/launch_app.py` | applies the enterprise CA bundle, then serves on `CDSW_APP_PORT` (bound to 127.0.0.1) |
+
+One job means one session start. This avoids the Workbench `DEADLINE_EXCEEDED` timeouts that several back-to-back job
+starts can hit on a busy or freshly provisioned cluster. If the AMP still reports a timeout, open the job's run history:
+the job usually finished anyway, and **Retry** completes the AMP.
 
 All state is stored under `$CDSW_PROJECT_DIR/semantic-forge-data`, so it survives application restarts.
 
@@ -35,7 +43,7 @@ All state is stored under `$CDSW_PROJECT_DIR/semantic-forge-data`, so it survive
      when possible, `SF_TRUSTED_PROXY_SECRET`. Before relying on this, verify on your Workbench
      version which header the application proxy sends (see [troubleshooting](troubleshooting.md#who-am-i)).
    - `SF_AUTH_MODE=jwt`, `SF_JWT_JWKS_URL`, `SF_JWT_ISSUER`, `SF_JWT_AUDIENCE`.
-4. Impala with `IMPALA_PROXY_DELEGATION=true` (or Caller identity `impersonate` in the UI).
+4. Impala: Admin → Impala. Caller identity defaults to `impersonate`.
    The workload user needs Impala delegation (proxy user) rights. Use the **Impala → Test
    connection** button: it verifies `EFFECTIVE_USER()` matches the signed-in user.
 5. `SF_MODE=enterprise`, then restart the application.

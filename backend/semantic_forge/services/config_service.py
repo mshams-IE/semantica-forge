@@ -89,7 +89,8 @@ FIELDS: list[FieldSpec] = [
     FieldSpec("connections.default.port", "impala", "Port", "int", minimum=1, maximum=65535),
     FieldSpec("connections.default.http_path", "impala", "HTTP path", placeholder="cliservice"),
     FieldSpec("connections.default.database", "impala", "Default database", default="default"),
-    FieldSpec("connections.default.identity", "impala", "Caller identity", "enum", ("impersonate", "token", "service"),
+    FieldSpec("connections.default.identity", "impala", "Caller identity", "enum", ("impersonate", "token", "service"), default="impersonate",
+              help=
               "impersonate runs every query as the signed-in user (doAs) and verifies EFFECTIVE_USER(). service runs as the workload user and is refused in enterprise mode for user queries."),
     FieldSpec("connections.default.user", "impala", "Workload user"),
     FieldSpec("connections.default.password", "impala", "Workload password", "secret"),
@@ -307,6 +308,10 @@ class ConfigService:
             nested["catalogs"].pop("default")
         if _get(nested, "llm") and not _get(nested, "llm.provider") and not _get(managed, "llm.provider"):
             nested.pop("llm")
+        # Safe default for the warehouse identity: run as the signed-in user unless an admin chose otherwise.
+        if (_get(nested, "connections.default") or _get(managed, "connections.default")) and \
+                not _get(nested, "connections.default.identity") and not _get(managed, "connections.default.identity"):
+            _set(nested, "connections.default.identity", "impersonate")
         for name, opts in self._extra_connections.items():
             _set(nested, f"connections.{name}", opts)
         effective = _merge(nested, managed)

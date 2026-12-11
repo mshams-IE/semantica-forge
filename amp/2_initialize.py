@@ -19,11 +19,18 @@ if problems:
     sys.exit(1)
 svc = Services.build(s)   # runs migrations, creates directories, opens (and creates) the Helios registry
 print("application database and Helios registry ready at", s.data_dir)
-if os.environ.get("SF_INSTALL_DEMO", "true").lower() == "true":
-    from semantic_forge.demo import packs
+from semantic_forge.demo import packs
+
+already = "refinery" in (svc.config.ui_values().get(packs.INSTALLED_KEY) or [])
+wanted = os.environ.get("SF_INSTALL_DEMO", "true" if s.mode.value == "demo" else "false").lower() == "true"
+if already:
+    print("demo pack already installed (reinstall or add packs from Data sources in the application)")
+elif wanted:
     out = packs.install_all(svc, "refinery", "amp-setup")
     svc.audit.record("amp-setup", "demo.install", target="refinery", details={"revision": out["revision"]})
     print("demo pack installed:", json.dumps({k: out[k] for k in ("model", "revision")}))
+else:
+    print("demo pack not installed (enterprise mode); an admin can install it from Data sources")
 health = svc.helios.health()
 print("Helios:", json.dumps(health, default=str))
 if svc.helios.last_error:

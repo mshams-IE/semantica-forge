@@ -22,7 +22,8 @@ No Cloudera cluster, Atlas or inference endpoint was available.
 | Governance: evaluations, drift, quality, traces, retention, backup and offline restore | `test_governance.py` | 8 | ✅ |
 | Browser end to end: demo flow, Ask, agent center, ontology and documents, governance (no console errors) | `tests/e2e/test_ui.py` | 5 | ✅ |
 | Air-gap package source detection and wheelhouse validation | `tests/unit/test_install_source.py` | 7 | ✅ |
-| **Total** | | **85** | **✅ 85 passed** |
+| AMP: one setup job, bootstrap-only variables | `tests/unit/test_amp_metadata.py` | +1 | ✅ |
+| **Total** | | **86** | **✅ 86 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
@@ -188,3 +189,19 @@ Then, inside a Linux network namespace with **no network** (`curl https://pypi.o
 
 One defect was found and fixed: the "unchanged dependencies" fingerprint included `backend/build/`, which pip creates, so reruns reinstalled.
 The `air-gap release` GitHub workflow is written but has not run (🧪).
+
+## Single setup job
+
+After a Workbench run hit `DEADLINE_EXCEEDED` while the AMP waited for the first of three job starts, the AMP was changed to
+one setup job, `amp/setup.py`, which runs the three steps in one session. Its project variables were cut to the five security-bootstrap ones:
+
+- Impala identity now defaults to `impersonate` in the app.
+- `HELIOS_PROFILE` is set automatically on Workbench.
+- The demo pack installs only in demo mode.
+
+Verified with no network on Python 3.11:
+
+- `amp/setup.py` ran all three steps (wheelhouse found and verified, install, initialize with the demo pack), and the application answered `ready`.
+- A rerun skipped the install and the demo pack, and took about 1 second.
+
+Not verified (🧪): the AMP itself on Workbench after this change.

@@ -25,6 +25,10 @@ def project_defaults() -> None:
     project = Path(os.environ.get("CDSW_PROJECT_DIR", ROOT))
     env_default("SF_DATA_DIR", str(project / "semantic-forge-data"))
     env_default("HELIOS_DATA_DIR", str(project / "semantic-forge-data" / "helios"))
+    if os.environ.get("CDSW_PROJECT_ID") or os.environ.get("CDSW_PROJECT_DIR"):
+        # On Workbench, let Helios read the platform's own variables (IMPALA_*, WORKLOAD_*, ATLAS_*, INFERENCE_*)
+        # when present; everything else is configured in the application's Admin and settings.
+        env_default("HELIOS_PROFILE", "workbench")
 
 
 def fail(msg: str) -> None:

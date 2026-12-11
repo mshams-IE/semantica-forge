@@ -44,12 +44,13 @@ semantic-forge serve                        # http://127.0.0.1:8100
 ## Deploy as a Cloudera AMP
 
 1. In Cloudera AI Workbench, create a project from this Git repository (AMP). The
-   `.project-metadata.yaml` runs four steps in order: check the runtime, install pinned
-   dependencies, initialize the database, Helios registry and demo pack, and start the application.
+   `.project-metadata.yaml` runs one setup job (check the runtime, install pinned dependencies, initialize the
+   database, Helios registry and demo pack) and then starts the application.
 2. Open the **Semantic Forge** application. The setup wizard detects Workbench
    environment variables (`IMPALA_*`, `WORKLOAD_*`, `ATLAS_*`, `INFERENCE_*`) and lets an
    administrator configure and test the rest in the UI.
-3. For production, switch to enterprise mode: `SF_MODE=enterprise`, a verified `SF_AUTH_MODE`,
+3. The AMP asks only for five security settings, which all default to demo mode. Everything else is configured in the application.
+   For production, switch to enterprise mode: `SF_MODE=enterprise`, a verified `SF_AUTH_MODE`,
    `SF_SECRET_KEY` and `SF_ADMIN_USERS`. See the [deployment guide](docs/deployment.md).
 
 **Air-gapped clusters:** `PYTHON=python3.11 offline/make_release.sh` builds one archive with the project and every package.
@@ -61,7 +62,7 @@ Operations: `semantic-forge backup` writes a verified zip; `semantic-forge resto
 ## Repository
 
 ```
-.project-metadata.yaml   AMP specification (check → install → initialize → start)
+.project-metadata.yaml   AMP specification (one setup job → application; 5 bootstrap variables)
 amp/                     idempotent AMP task scripts and the application launcher
 backend/semantic_forge/  FastAPI app, Helios adapter, config center, security, jobs, demo packs
 backend/semantic_forge/static/   prebuilt UI (committed: Workbench runtimes have no Node.js)

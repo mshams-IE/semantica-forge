@@ -10,43 +10,25 @@ specification_version: 1.0
 prototype_version: 0.1.0
 date: "2026-12-11"
 
+# Only deployment and security bootstrap lives here. Everything else (Impala, Atlas, the LLM
+# endpoint, TLS trust, policies, demo packs, documents, agent access) is configured and tested
+# in the application under Admin and settings, and stored there (secrets encrypted).
 environment_variables:
   SF_MODE:
     default: demo
-    description: "demo (synthetic DuckDB packs, local sign-in) or enterprise (verified identity, fail closed)."
+    description: "demo (synthetic data, local sign-in, works immediately) or enterprise (verified identity, fail closed)."
   SF_AUTH_MODE:
     default: local
-    description: "local (demo only), proxy_header (Workbench or gateway sets the user header) or jwt (bearer tokens from your IdP)."
+    description: "Enterprise only: proxy_header (a gateway or the Workbench proxy sets the user header) or jwt (bearer tokens from your IdP). local is for demo mode."
   SF_TRUSTED_USER_HEADER:
     default: ""
-    description: "With proxy_header: the request header that carries the signed-in user name."
+    description: "Enterprise with proxy_header: the request header that carries the signed-in user name."
   SF_ADMIN_USERS:
     default: ""
-    description: "Comma-separated user names that always hold the administrator role. Required in enterprise mode."
+    description: "Enterprise: comma-separated user names that always hold the administrator role."
   SF_SECRET_KEY:
     default: ""
-    description: "Fernet key that encrypts secrets saved in the UI. Required in enterprise mode; generate with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'"
-  SF_INSTALL_DEMO:
-    default: "true"
-    description: "Install the Refinery Intelligence demo pack during setup."
-  HELIOS_PROFILE:
-    default: workbench
-    description: "Read Workbench variables (IMPALA_*, WORKLOAD_*, ATLAS_*, INFERENCE_*) into Helios's settings."
-  INFERENCE_BASE_URL:
-    default: ""
-    description: "Optional: Cloudera AI Inference OpenAI-compatible base URL (…/v1). Can also be set in the UI."
-  INFERENCE_MODEL:
-    default: ""
-    description: "Optional: model name served by the endpoint."
-  IMPALA_HOST:
-    default: ""
-    description: "Optional: Impala host or full CDW JDBC URL. Can also be set in the UI."
-  IMPALA_PROXY_DELEGATION:
-    default: "true"
-    description: "true runs every query as the signed-in user (doAs, verified with EFFECTIVE_USER())."
-  SF_PIP_FIND_LINKS:
-    default: ""
-    description: "Optional. Air-gapped installs need nothing here: a wheelhouse/ folder or wheelhouse*.zip in the project is found automatically. Set this only to use wheels from elsewhere (folder or .zip/.tar.gz path)."
+    description: "Enterprise: Fernet key that encrypts secrets saved in the application. Generate with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'"
 
 runtimes:
   - editor: JupyterLab
@@ -55,45 +37,18 @@ runtimes:
 
 tasks:
   - type: create_job
-    name: 0 — Check the runtime
-    entity_label: sf-check-runtime
-    script: amp/0_check_runtime.py
-    kernel: python3
-    cpu: 1
-    memory: 2
-    short_summary: Validating the Workbench runtime and prerequisites.
-
-  - type: run_job
-    entity_label: sf-check-runtime
-    short_summary: Checking Python, disk space and the package source (bundled wheelhouse, internal mirror or index).
-
-  - type: create_job
-    name: 1 — Install dependencies
-    entity_label: sf-install
-    script: amp/1_install_dependencies.py
+    name: Set up Semantic Forge
+    entity_label: sf-setup
+    script: amp/setup.py
     kernel: python3
     cpu: 2
     memory: 4
-    timeout: 45
-    short_summary: Installing pinned Python dependencies, including Helios 0.3.0.
+    timeout: 60
+    short_summary: Creating the setup job (runtime check, dependency install, initialization).
 
   - type: run_job
-    entity_label: sf-install
-    short_summary: Installing Helios, FastAPI and the prebuilt user interface.
-
-  - type: create_job
-    name: 2 — Initialize Semantic Forge
-    entity_label: sf-initialize
-    script: amp/2_initialize.py
-    kernel: python3
-    cpu: 2
-    memory: 4
-    timeout: 30
-    short_summary: Migrating the application database, initializing the Helios registry and the demo pack.
-
-  - type: run_job
-    entity_label: sf-initialize
-    short_summary: Preparing application metadata, Helios registry, artifacts and demo data.
+    entity_label: sf-setup
+    short_summary: Checking the runtime, installing dependencies (offline wheelhouse, mirror or index) and initializing Semantic Forge.
 
   - type: start_application
     name: Semantic Forge
@@ -104,5 +59,3 @@ tasks:
     memory: 8
     bypass_authentication: false
     short_summary: Starting Semantic Forge — AI Data Product Studio.
-    environment_variables:
-      TASK_TYPE: START_APPLICATION
