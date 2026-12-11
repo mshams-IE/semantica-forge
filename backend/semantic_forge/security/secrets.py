@@ -34,10 +34,23 @@ class SecretStore:
         self.db = db
         self.key_source = "external"
         key = settings.secret_key.get_secret_value() if settings.secret_key else None
+        if key and settings.mode is Mode.DEMO:
+            from semantic_forge.app_settings import fernet_key
+            try:
+                fernet_key(key)
+            except ValueError as exc:
+                log.warning("ignoring SF_SECRET_KEY in demo mode and using this installation's generated key: %s", exc)
+                key = None
         if not key and settings.mode is Mode.DEMO:
             key = self._local_key(settings.data_dir / ".sf-demo-secret.key")
             self.key_source = "generated-demo-key"
-        self._fernet = Fernet(key.encode()) if key else None
+        if key and self.key_source == "external":
+            from semantic_forge.app_settings import fernet_key
+            raw, kind = fernet_key(key)                 # ValueError with instructions for a bad value
+            self.key_source = "external" if kind == "fernet" else "external-passphrase"
+            self._fernet = Fernet(raw)
+        else:
+            self._fernet = Fernet(key.encode()) if key else None
 
     @staticmethod
     def _local_key(path: Path) -> str:

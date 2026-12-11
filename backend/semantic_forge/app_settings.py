@@ -31,6 +31,28 @@ def on_workbench() -> bool:
 
 
 DEPLOYER_FILE = ".deployer.json"
+MIN_PASSPHRASE = 16
+
+
+def fernet_key(value: str) -> tuple[bytes, str]:
+    """(Fernet key, kind) for SF_SECRET_KEY. A generated Fernet key is used as is. Any other value
+    of at least 16 characters is treated as a passphrase and stretched with scrypt, so people can
+    paste a long random string or a password-manager secret. Shorter values raise ValueError."""
+    import base64
+    import hashlib
+    v = value.strip()
+    try:
+        raw = base64.urlsafe_b64decode(v.encode())
+        if len(v) == 44 and len(raw) == 32:
+            return v.encode(), "fernet"
+    except ValueError:
+        pass
+    if len(v) < MIN_PASSPHRASE:
+        raise ValueError(f"SF_SECRET_KEY is too short ({len(v)} characters). Use a generated key "
+                         "(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())') "
+                         f"or a passphrase of at least {MIN_PASSPHRASE} characters, or leave it blank in demo mode.")
+    derived = hashlib.scrypt(v.encode(), salt=b"semantic-forge/secret-key/v1", n=2**14, r=8, p=1, dklen=32)
+    return base64.urlsafe_b64encode(derived), "passphrase"
 
 
 def workbench_user_candidates() -> list[str]:
@@ -136,8 +158,14 @@ class AppSettings(BaseSettings):
         return self.data_dir / "demo"
 
     def problems(self) -> list[str]:
-        """Deployment errors that must stop an enterprise-mode start (fail closed)."""
+        """Deployment errors that must stop a start: any invalid secret key, and enterprise fail-closed rules."""
         out: list[str] = []
+        if self.secret_key and self.mode is Mode.ENTERPRISE:
+            # demo mode falls back to the installation's generated key instead (see SecretStore)
+            try:
+                fernet_key(self.secret_key.get_secret_value())
+            except ValueError as exc:
+                out.append(str(exc))
         if self.mode is Mode.ENTERPRISE:
             if self.auth_mode is AuthMode.LOCAL:
                 out.append("SF_AUTH_MODE=local is not allowed in enterprise mode; use workbench (default on Workbench), proxy_header or jwt")
@@ -146,7 +174,7 @@ class AppSettings(BaseSettings):
             if self.auth_mode is AuthMode.JWT and not self.jwt_jwks_url:
                 out.append("SF_AUTH_MODE=jwt needs SF_JWT_JWKS_URL")
             if not self.secret_key:
-                out.append("SF_SECRET_KEY (an externally managed Fernet key) is required in enterprise mode")
+                out.append("SF_SECRET_KEY (an externally managed key or passphrase) is required in enterprise mode")
             if not self.admins and self.auth_mode is not AuthMode.WORKBENCH:
                 # On Workbench the deployer (or, failing that, the first project editor to sign in) is administrator.
                 out.append("SF_ADMIN_USERS must name at least one administrator in enterprise mode")

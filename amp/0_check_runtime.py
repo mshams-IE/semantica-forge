@@ -44,4 +44,5 @@ if src.kind == "wheelhouse":
         fail("the offline wheelhouse cannot install this version:\n  - " + "\n  - ".join(problems[:20])
              + ("\n  …" if len(problems) > 20 else ""))
     print("wheelhouse verified: checksums match and every pinned package has a wheel for this runtime", flush=True)
-print(f"runtime ok: {free_gb:.1f} GB free, user interface present", flush=True)
+space = "plenty of" if free_gb > 1e5 else f"{free_gb:.1f} GB"   # some Workbench file systems report a placeholder size
+print(f"runtime ok: {space} free disk, user interface present", flush=True)

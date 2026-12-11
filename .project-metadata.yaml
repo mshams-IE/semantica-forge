@@ -19,10 +19,10 @@ environment_variables:
     description: "demo (synthetic data, works immediately) or enterprise (fail closed; also needs SF_SECRET_KEY). Sign-in uses your Workbench identity in both."
   SF_SECRET_KEY:
     default: ""
-    description: "Enterprise: Fernet key that encrypts secrets saved in the application. Generate with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'. Leave blank in demo mode."
+    description: "Optional in demo mode: leave blank and a key is generated for this installation. Enterprise: a passphrase of 16+ characters (or a generated Fernet key), kept outside the project, that encrypts secrets saved in the application. Keep it: secrets saved under one key cannot be read with another."
   SF_ADMIN_USERS:
     default: ""
-    description: "Optional: comma-separated Workbench user names that are always administrators. Leave blank and the first person to open the app (a project editor, in enterprise mode) becomes administrator."
+    description: "Optional. Leave blank and the person deploying this AMP is the administrator; or list Workbench user names (comma-separated)."
 
 runtimes:
   - editor: JupyterLab

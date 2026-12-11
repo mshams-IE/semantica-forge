@@ -128,3 +128,23 @@ def test_workbench_sign_in_is_the_default_on_workbench(monkeypatch, tmp_path):
     monkeypatch.setenv("CDSW_PROJECT_ID", "p1")
     monkeypatch.setenv("SF_AUTH_MODE", "")                         # the AMP field left blank
     assert AppSettings().auth_mode is AuthMode.WORKBENCH
+
+
+def test_secret_key_accepts_fernet_keys_and_long_passphrases(monkeypatch, tmp_path):
+    from cryptography.fernet import Fernet
+
+    from semantic_forge.app_settings import AppSettings, fernet_key
+    k = Fernet.generate_key().decode()
+    assert fernet_key(k) == (k.encode(), "fernet")
+    raw, kind = fernet_key("correct horse battery staple")
+    assert kind == "passphrase" and Fernet(raw).decrypt(Fernet(raw).encrypt(b"x")) == b"x"
+    assert fernet_key("correct horse battery staple")[0] == raw               # stable across restarts
+    monkeypatch.setenv("SF_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("SF_SECRET_KEY", "short")
+    assert AppSettings().problems() == []                                     # demo: falls back to the generated key
+    from semantic_forge.db import Database
+    from semantic_forge.security.secrets import SecretStore
+    st = SecretStore(AppSettings(), Database(f"sqlite:///{tmp_path}/x.db"))
+    assert st.key_source == "generated-demo-key" and (tmp_path / ".sf-demo-secret.key").exists()
+    monkeypatch.setenv("SF_MODE", "enterprise")
+    assert any("too short" in p for p in AppSettings().problems())            # enterprise: a bad key never starts

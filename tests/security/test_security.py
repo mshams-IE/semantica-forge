@@ -72,7 +72,6 @@ def test_redaction_scrubs_url_credentials():
 
 
 def test_workbench_header_fallback_is_demo_only(tmp_path):
-    from cryptography.fernet import Fernet
 
     from tests.conftest import make_client
     with make_client(tmp_path / "d", SF_AUTH_MODE="workbench", SF_LOCAL_USER="deployer") as c:

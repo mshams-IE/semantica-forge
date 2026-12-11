@@ -10,7 +10,7 @@ A value set by the environment or the file shows in the UI as locked, with its s
 | `SF_MODE` | `demo` | `demo` or `enterprise` (fail closed) |
 | `SF_DATA_DIR` | `$CDSW_PROJECT_DIR/semantic-forge-data` | all persistent state |
 | `SF_DATABASE_URL` | SQLite in `SF_DATA_DIR` | application database (PostgreSQL optional) |
-| `SF_SECRET_KEY` | — | Fernet key for UI-managed secrets (required in enterprise mode) |
+| `SF_SECRET_KEY` | generated per installation (demo) | encrypts secrets saved in the UI: a generated Fernet key, or any passphrase of 16+ characters (stretched with scrypt). Demo mode: blank or invalid → a key generated once for this installation (`semantic-forge-data/.sf-demo-secret.key`). Enterprise: required and validated before start |
 | `SF_AUTH_MODE` | `workbench` on Workbench, else `local` | `workbench` (people sign in with their Workbench account via the application proxy), `local`, `proxy_header` or `jwt` |
 | `SF_LOCAL_USER` | the AMP deployer, else `demo-admin` | the user in `local` mode |
 | `SF_TRUSTED_USER_HEADER` | — | header carrying the user in `proxy_header` mode |
