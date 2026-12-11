@@ -165,3 +165,24 @@ export interface DocIdentifier { text: string; status: "verified" | "not_found";
 export interface DocHit { id: string; title: string; doc_type: string; source: string; acl: string[] | null; updated: string; snippet: string;
   score: number | null; url: string | null; identifiers: DocIdentifier[]; restricted: boolean; }
 export interface DocSearch { query: string; adapter: string; results: DocHit[]; verified_against: { class: string; dataset: string; status: string; values?: number; reason?: string }[]; ms: number; }
+
+// ---------------------------------------------------------------- phase 7
+export interface GovCheck { id: string; kind: "evaluation" | "drift" | "quality"; target: string; revision: string | null;
+  status: "passed" | "warning" | "failed" | "error"; summary: Record<string, number | string | null>; created_by: string; created_at: string;
+  results?: Record<string, any>[]; } // eslint-disable-line @typescript-eslint/no-explicit-any
+export interface Coverage { model: string; name: string; datasets: number; metrics: number; described_fields_pct: number; described_metrics_pct: number;
+  ontology_mapped_pct: number; products: number; published_products: number; ontology: string | null; }
+export interface GovOverview { latest: Record<"evaluation" | "drift" | "quality", GovCheck[]>; coverage: Coverage[];
+  suites: { id: string; model_id: string; description: string; questions: number }[]; retention_days: number; }
+
+export async function downloadPost(path: string): Promise<{ name: string; size: number }> {
+  const res = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({ detail: res.statusText }))).detail);
+  const blob = await res.blob();
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "backup.zip";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return { name, size: blob.size };
+}

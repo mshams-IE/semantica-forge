@@ -1,20 +1,27 @@
-# Test report — phases 1–6 (2026-12-11)
+# Test report — all phases (2026-12-11)
 
-Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
-Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
+Environments:
+
+- **Main run:** Linux with Python 3.13, Helios 0.3.0 from PyPI, DuckDB 2.0.1, Node 22 and headless Chrome. All 78 tests passed.
+- **Workbench runtime check:** Python 3.11. The 73 non-browser tests also passed there, installed from the offline wheelhouse.
+
+No Cloudera cluster, Atlas or inference endpoint was available.
 
 ## Results
 
-| Suite | Tests | Result |
-|---|---|---|
-| Unit (config precedence, secrets, Workbench detection, validation, AMP metadata) | 9 | ✅ 9 passed |
-| Integration (demo install → Ossie publish, overview from live state, Helios compile and run, refusals, restart persistence, LLM diagnostics) | 9 | ✅ 9 passed |
-| Security (fail-closed start-up, proxy secret, roles and audited denials, secret leakage in responses, audit and logs, headers, input validation, redaction) | 8 | ✅ 8 passed |
-| Discovery and review (no-LLM run with real evidence, key scout finds SAP↔PI join, full propose → review → publish, explicit-approval rules, bulk accept, 409 on stale versions, edit history, large-table guard and resume, role checks, input validation) | 5 | ✅ 5 passed |
-| Registry and products (document, validation, import, semantic diff, rollback with concurrency, invalid import refused; product lifecycle gates, ODCS validation, stale-edit 409, read-only after publish, new version and compare, catalog, materialization preview, role checks) | 5 | ✅ 5 passed |
-| Connection map and telecom pack (no secrets in the map; governed KPIs show the storm region) | 2 | ✅ 2 passed |
-| Browser end-to-end (demo install, discovery through the UI, graph, product creation with valid contract, registry, all built pages, no console errors, reduced motion, keyboard, theme) | 1 | ✅ 1 passed |
-| **Total** | **39** | **✅ 39 passed** |
+| Suite | File | Tests | Result |
+|---|---|---|---|
+| Unit: config precedence, secrets, Workbench detection, validation, AMP metadata | `tests/unit/*` | 9 | ✅ |
+| Foundation: demo install, Ossie publish, Helios compile and run, refusals, restart persistence, diagnostics, connection map, telecom | `test_demo_and_helios.py` | 11 | ✅ |
+| Security: fail-closed start, proxy secret, roles and audited denials, no secrets in responses or logs, headers, input validation | `test_security.py` | 8 | ✅ |
+| Discovery and review | `test_discovery_review.py` | 5 | ✅ |
+| Registry and data products | `test_registry_products.py` | 5 | ✅ |
+| Ask enterprise data | `test_ask.py` | 9 | ✅ |
+| Authenticated MCP, including the official MCP SDK client | `test_mcp.py` | 10 | ✅ |
+| Ontology studio and document intelligence | `test_knowledge.py` | 8 | ✅ |
+| Governance: evaluations, drift, quality, traces, retention, backup and offline restore | `test_governance.py` | 8 | ✅ |
+| Browser end to end: demo flow, Ask, agent center, ontology and documents, governance (no console errors) | `tests/e2e/test_ui.py` | 5 | ✅ |
+| **Total** | | **78** | **✅ 78 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
@@ -23,7 +30,7 @@ context; Helios accepts the output; review and publication work), not the qualit
 proposals. The application never uses it. Quality of proposals with a real endpoint is
 **not yet tested** (needs Cloudera AI Inference or another OpenAI-compatible endpoint).
 
-Other checks: `ruff` clean · `tsc` strict clean · `pip-audit` on `requirements.lock`: 0
+Other checks (final run): `ruff` clean · `tsc` strict clean · Vite build committed · `pip-audit` on `requirements.lock`: 0
 known vulnerabilities · `npm audit --omit=dev`: 0 vulnerabilities · AMP flow simulated
 locally (steps 0 → 1 → 2 → launch, then step 2 rerun): ready, and the same content-addressed revision was produced again.
 
@@ -53,11 +60,11 @@ but have **not** been executed against real services. Do not treat them as passe
 - Sample inference against Cloudera AI Inference or a Qwen endpoint
 - AMP import on a real Workbench, including the application proxy's user header
 - PostgreSQL registry and application database
-- Offline install from a wheelhouse on an air-gapped runtime (`offline/` scripts are written but untested)
+- Offline install on a real air-gapped Workbench. The mechanism is verified here with no network on Python 3.11; see below.
 
 Phase 2 adds evidence for criteria 4 (schemas retrieved: DuckDB here, Impala 🧪), 5 (relationships verified against data),
 7 (edit, approve, reject) and 8 (publication through Helios's Publisher). Criterion 6 (a real LLM produces proposals) is
-🧪: wiring is tested with the double. Criteria 9, 10, 13 and 19 belong to later phases.
+🧪: wiring is tested with the double. Criteria 9, 10, 13 and 19 are covered by the phase 3–7 sections below.
 
 ## Phase 4 — Ask enterprise data
 
@@ -109,3 +116,47 @@ snippets, run the tester, open the catalog and monitoring, and revoke. No consol
 
 - a real enterprise search endpoint;
 - identifier verification on Impala.
+
+## Phase 7 — Governance and trust
+
+`tests/integration/test_governance.py` (8 tests):
+
+- **Evaluation:**
+  - The refinery suite runs as the caller. Grounded answers are scored against the reference SQL's result, and R05 (cost by equipment type) matches exactly.
+  - Without an LLM the baseline is marked *not run* and is never faked.
+  - With a test double, a destructive baseline statement is rejected before it runs, and a plausible but wrong baseline is scored *different*.
+- **Drift:** dropping a column is reported as breaking, and adding one as an addition.
+- **Quality:**
+  - Four contract rules run as the caller.
+  - Valid values correctly fails, because criticality C exists.
+- **Traces, approvals and coverage:** traces, the approval trail and coverage are present (refinery: 100% ontology-mapped).
+- **Retention:** retention deletes old audit events.
+- **Backup:**
+  - The zip contains app.db, documents.db and the Helios files.
+  - `semantic-forge restore` into an empty directory works.
+  - A second restore without `--force` is refused.
+  - `semantic-forge check` on the restored data reports the published model.
+  - A tampered archive is refused on checksum.
+- **Roles:** consumers cannot back up, prune, read traces or scan drift.
+
+Honest evaluation result, keyword planner (no LLM): **3 of 5** reference questions correct. The other two need filters or time
+windows (pumps only, last 7 days) that the keyword planner states it does not apply. That assumption is shown on every answer.
+Accuracy with a real LLM planner is 🧪.
+
+`tests/e2e/test_ui.py::test_governance_evaluation_drift_traces_and_backup` runs an evaluation, a drift scan, the traces, the approval trail,
+the trust gauges and a backup download in the browser.
+
+## Offline installation (verified)
+
+1. `PYTHON=python3.11 offline/build_wheelhouse.sh` built 84 files, including `pure-sasl`, which is source-only and was built into a wheel.
+2. In a Linux network namespace with no network (`unshare -rn`, loopback only; `curl https://pypi.org` failed):
+   1. `offline/install_offline.sh` verified the checksums and installed everything into a fresh Python 3.11 venv with `--no-index`.
+   2. `semantic-forge install-demo refinery` produced the same revision `1faf353a…`, the ontology and 45 documents.
+   3. `semantic-forge serve` answered `/api/ready` with `ready`.
+   4. A governed question was answered, and the UI was served with no external hosts.
+
+Two defects were found and fixed:
+
+- `requirements.lock` had been compiled on Python 3.13. It pinned `Deprecated==3.0.1`, which needs Python 3.12 or later, so the AMP install
+  step would have failed on the Python 3.11 runtime. The lock is now compiled for Python 3.11.
+- CLI JSON output was mixed with logs, because logs went to stdout. Logs now go to stderr.

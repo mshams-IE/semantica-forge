@@ -59,6 +59,11 @@ through as the caller token.
 - Identifier verification reads identifier columns through Helios's data policy as the signed-in user (`DataPolicy.can_access`
   with the caller), never with a service identity. Values are cached per user for ten minutes.
 
-## Planned controls (later phases)
+## Governance checks
 
-- Retention (phase 7): audit retention policy enforcement and backup or restore of artifacts.
+- Evaluations, drift scans and quality rules run SQL that Semantic Forge writes, through `services/governed_sql.py`.
+  Every dataset is checked against the model's single authorized data source and Helios's data policy for the caller
+  before the engine runs anything. There is no service-identity path.
+- Baseline (LLM) SQL is parsed with sqlglot and must be one SELECT over tables of the model. Anything else is rejected before
+  it runs.
+- Backups contain encrypted secrets only. Restore verifies every file's SHA-256 and refuses unsafe paths.

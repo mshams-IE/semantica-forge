@@ -179,7 +179,10 @@ def test_ontology_studio_and_documents(server):
         page = b.new_page(viewport={"width": 1440, "height": 1000})
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.goto(server + "/sources")
-        page.get_by_role("button", name="Install demo pack").first.click()
+        page.get_by_role("heading", name="Demo packs").first.wait_for()
+        page.wait_for_timeout(800)
+        if page.get_by_role("button", name="Install demo pack").count():
+            page.get_by_role("button", name="Install demo pack").first.click()
         page.get_by_text("Installed").first.wait_for(timeout=60000)
         page.goto(server + "/ontology")
         page.locator(".orbit-node").first.wait_for(timeout=60000)
@@ -205,5 +208,44 @@ def test_ontology_studio_and_documents(server):
             page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "documents.png"), full_page=True)
         page.get_by_role("button", name="P-999Z spare").click()
         page.locator(".id-chip.bad").first.wait_for()
+        assert not errors, errors
+        b.close()
+
+
+def test_governance_evaluation_drift_traces_and_backup(server, tmp_path):
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        ctx = b.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
+        page = ctx.new_page()
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/sources")
+        page.get_by_role("heading", name="Demo packs").first.wait_for()
+        page.wait_for_timeout(800)
+        if page.get_by_role("button", name="Install demo pack").count():
+            page.get_by_role("button", name="Install demo pack").first.click()
+        page.get_by_text("Installed").first.wait_for(timeout=60000)
+        page.goto(server + "/governance")
+        page.get_by_role("tab", name="Evaluations").click()
+        page.get_by_role("button", name="Run evaluation").click()
+        page.get_by_text("Grounded (approved semantics)").wait_for(timeout=120000)
+        page.get_by_role("button", name="Detail").first.click()
+        page.get_by_role("tab", name="Schema drift").click()
+        page.locator(".target-grid .card", has_text="Refinery Intelligence (demo)").get_by_role("button", name="Scan").click()
+        page.get_by_role("cell", name="sap_equi", exact=True).first.wait_for()
+        page.get_by_role("tab", name="Query traces").click()
+        page.locator("table.data tbody tr").first.click()
+        page.get_by_text("Trace ").first.wait_for()
+        page.get_by_role("tab", name="Approval trail").click()
+        page.get_by_text("demo.install").first.wait_for()
+        page.get_by_role("tab", name="Trust overview").click()
+        page.locator(".gauge").first.wait_for()
+        page.wait_for_timeout(1300)
+        if os.environ.get("E2E_SHOTS_DIR"):
+            page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "governance.png"), full_page=True)
+        page.get_by_role("tab", name="Backup and retention").click()
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="Create and download backup").click()
+        assert dl.value.suggested_filename.endswith(".zip")
         assert not errors, errors
         b.close()

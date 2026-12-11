@@ -15,6 +15,11 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("install-demo", help="build a demo pack and publish its curated model")
     d.add_argument("pack", nargs="?", default="refinery")
     d.add_argument("--rebuild", action="store_true")
+    b = sub.add_parser("backup", help="write a verified backup zip to <data dir>/backups")
+    b.set_defaults(actor="cli")
+    r = sub.add_parser("restore", help="restore a backup zip into the data directory (stop the application first)")
+    r.add_argument("archive")
+    r.add_argument("--force", action="store_true", help="move existing data aside instead of refusing")
     args = p.parse_args(argv)
 
     from semantic_forge.app_settings import get_app_settings
@@ -40,6 +45,22 @@ def main(argv: list[str] | None = None) -> int:
         report = {"deployment_problems": problems, "helios": svc.helios.health(), "helios_error": svc.helios.last_error}
         print(json.dumps(report, indent=2, default=str))
         return 1 if problems or svc.helios.last_error else 0
+    if args.cmd == "backup":
+        from semantic_forge.services import backup
+        svc = Services.build(s)
+        print(backup.create(svc, "cli"))
+        return 0
+    if args.cmd == "restore":
+        from pathlib import Path
+
+        from semantic_forge.services import backup
+        try:
+            out = backup.restore(Path(args.archive), s.data_dir, helios_dir=s.helios_dir, force=args.force)
+        except (FileExistsError, ValueError) as exc:
+            print(f"restore refused: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(out, indent=2))
+        return 0
     if args.cmd == "install-demo":
         from semantic_forge.demo import packs
         svc = Services.build(s)

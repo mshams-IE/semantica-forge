@@ -48,4 +48,10 @@ class Services:
         from semantic_forge.demo import packs
         packs.restore(demo_dir=app.demo_dir, runtime=helios, config=config)
         helios.reload()
-        return cls(app, db, secrets, config, audit, RoleService(app, db), Authenticator(app), helios, jobs)
+        svc = cls(app, db, secrets, config, audit, RoleService(app, db), Authenticator(app), helios, jobs)
+        try:
+            from semantic_forge.services.governance import GovernanceService
+            GovernanceService(svc).prune("startup")       # audit, trace and check retention
+        except Exception:  # noqa: BLE001 - retention must never block startup
+            log.exception("retention pruning failed")
+        return svc

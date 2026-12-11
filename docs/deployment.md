@@ -49,17 +49,38 @@ for single-instance deployments only.
 
 ## Air-gapped installation
 
-On a machine with internet access and the same Python minor version as the runtime:
+On a Linux x86_64 machine with internet access and **Python 3.11** (the Workbench runtime):
 
 ```sh
-offline/build_wheelhouse.sh wheelhouse 3.11 manylinux2014_x86_64
+PYTHON=python3.11 offline/build_wheelhouse.sh wheelhouse
 ```
 
-Copy `wheelhouse/` into the project, set `SF_PIP_FIND_LINKS=/home/cdsw/wheelhouse`, and run the AMP.
-Step 1 then installs with `--no-index`. The UI is prebuilt and its fonts are bundled. Nothing is
-downloaded at start-up. Configure an internal inference endpoint, and add your enterprise CA bundle
-under **TLS and trust**. You can also verify the wheelhouse checksums and install by hand with
+The script uses `pip wheel`, so the few source-only dependencies (for example `pure-sasl`) are built into wheels. It then writes `SHA256SUMS`.
+Copy `wheelhouse/` into the project, set `SF_PIP_FIND_LINKS=/home/cdsw/wheelhouse`, and run the AMP. Step 1 then installs
+with `--no-index`. The UI is prebuilt and its fonts are bundled. Nothing is downloaded at start-up. Configure an internal
+inference endpoint, and add your enterprise CA bundle under **TLS and trust**. To verify the checksums and install by hand, run
 `offline/install_offline.sh wheelhouse`.
+
+Verified here: a wheelhouse built on Python 3.11 was installed into a fresh Python 3.11 environment inside a network namespace
+with no network. The demo was installed, the server started, `/api/ready` was ready, a governed question was answered, and the
+UI was served with no external hosts. This has not been run on a real air-gapped Workbench yet.
+
+## Backup and restore
+
+- **Backup:** Governance → Backup and retention, `POST /api/governance/backup` (admin), or `semantic-forge backup`.
+  It writes a zip with a SHA-256 manifest containing:
+  - the application database, copied with SQLite's online backup API;
+  - the document index;
+  - the Helios registry and published artifacts.
+- **Secrets:** they stay encrypted. Restoring them needs the same `SF_SECRET_KEY`.
+- **PostgreSQL:** back up the application database with `pg_dump`. The zip notes that it was left out.
+- **Restore:** run it with the application stopped: `semantic-forge restore <zip>`. The archive is verified first. Existing data is moved to
+  `pre-restore-<time>/` only with `--force`. Restart the application afterwards. Migrations run on start if the backup is older.
+
+## Retention
+
+Audit events, query traces and check results older than `policy.audit.retention_days` (default 365) are deleted at every start.
+An admin can also apply retention from Governance → Backup and retention.
 
 ## Local development
 

@@ -70,4 +70,9 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Role-based document ACL; restricted results are left out | ✅ |
 | | Identifier matching (equipment numbers, tags, functional locations, manufacturer + model) verified against the warehouse as the caller through the ontology mapping | ✅ demo engine |
 | | Related documents in Ask answers; `search_documents` MCP tool | ✅ |
-| 12 Governance & trust | Validation, drift, eval comparison, retention, backup | 🗓️ phase 7 |
+| 12 Governance & trust | Evaluations: grounded answers vs. reference SQL, and baseline LLM text-to-SQL on raw tables (read-only check with sqlglot), stored per revision | ✅ grounded · ✅ baseline with a test double · 🧪 with a real LLM |
+| | Schema drift: model fields vs. live table columns, as the caller | ✅ demo engine · 🧪 Impala |
+| | Data quality: product contract rules (not null, unique, row count, valid values) run as the caller | ✅ |
+| | Query traces, approval trail with CSV export, semantic coverage, trust gauges | ✅ |
+| | Backup (verified zip) and offline restore CLI; retention of audit, traces and checks | ✅ SQLite · PostgreSQL app DB needs `pg_dump` |
+| | Offline wheelhouse install | ✅ verified on Python 3.11 with no network · 🧪 real air-gapped Workbench |

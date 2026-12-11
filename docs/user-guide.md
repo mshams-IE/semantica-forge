@@ -101,3 +101,17 @@ Search documents in business words. You only see documents your role may read. I
 - **amber** means it looks like an identifier but no matching record is visible to you (for example decommissioned equipment).
 
 **Linked records** draws documents against the records they mention. Ask answers list related documents when answer values appear in them.
+
+## Governance and trust
+
+- **Trust overview:**
+  - gauges for grounded accuracy, baseline accuracy, schema sync, quality and coverage;
+  - coverage per model;
+  - recent checks.
+- **Evaluations:** run a reference suite. Each question is answered through Ask and compared with the reference SQL's result. When an LLM is configured, the LLM also writes SQL from the raw tables as a baseline. Without an LLM the baseline shows *not run*. Open **Detail** for the comparison, the trace and the baseline SQL.
+- **Schema drift:** compares each dataset's fields with the live table, read as you.
+  - Missing columns are breaking.
+  - New columns are additions.
+- **Data quality:** runs a product's contract quality rules against the warehouse.
+- **Query traces / Approval trail:** every question, and every approval, publication, activation, token and access change. Export the approval trail to CSV.
+- **Backup and retention (admin):** download a verified backup and apply retention.
