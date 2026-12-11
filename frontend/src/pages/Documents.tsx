@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2, ExternalLink, FileSearch, FileText, Lock, Search, TriangleAlert } from "lucide-react";
 import { api, type DocHit, type DocSearch } from "../lib/api";
@@ -75,6 +76,12 @@ export default function Documents() {
   const [focus, setFocus] = useState<string | null>(null);
   const search = useMutation({ mutationFn: (text: string) => api.get<DocSearch>(`/api/documents/search?q=${encodeURIComponent(text)}&limit=12`) });
   const go = (text: string) => { if (text.trim().length >= 2) { setQ(text); search.mutate(text); } };
+  // ?q=… runs a question on arrival (used by the guided demo and shareable links); the parameter is then cleared
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const preset = params.get("q");
+    if (preset) { go(preset); setParams({}, { replace: true }); }
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
   const r = search.data;
   const verified = r ? r.results.reduce((n, d) => n + d.identifiers.filter((i) => i.status === "verified").length, 0) : 0;
   return (

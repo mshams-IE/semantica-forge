@@ -100,7 +100,7 @@ export default function DataSources() {
               </div>
             </section>
           )}
-          <section className="stack">
+          <section className="stack" data-tour="demo-packs">
             <h2>Demo packs</h2>
             <DemoPacks />
           </section>

@@ -23,7 +23,9 @@ No Cloudera cluster, Atlas or inference endpoint was available.
 | Browser end to end: demo flow, Ask, agent center, ontology and documents, governance (no console errors) | `tests/e2e/test_ui.py` | 5 | ✅ |
 | Air-gap package source detection and wheelhouse validation | `tests/unit/test_install_source.py` | 7 | ✅ |
 | AMP: one setup job, bootstrap-only variables | `tests/unit/test_amp_metadata.py` | +1 | ✅ |
-| **Total** | | **86** | **✅ 86 passed** |
+| Guided demo: both tours end to end in the browser (live Ask, refusal, documents, presenter notes, keyboard) | `test_ui.py` | +1 | ✅ |
+| AMP kernel compatibility (no `__file__`, child-process server), blank variables | unit | +3 | ✅ |
+| **Total** | | **90** | **✅ 90 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in

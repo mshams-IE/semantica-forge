@@ -73,6 +73,7 @@ def test_demo_flow_and_pages(server):
         page.get_by_text("Profiled with real evidence").wait_for(timeout=90000)
         page.get_by_role("link", name="Explore graph").first.click()
         page.locator(".tnode").first.wait_for()
+        page.locator(".react-flow__edge").nth(2).wait_for(timeout=15000)   # edges render just after the nodes
         assert page.locator(".tnode").count() == 4 and page.locator(".react-flow__edge").count() >= 3
         page.goto(server + "/review")
         page.get_by_text("Nothing to review yet").wait_for()
@@ -97,9 +98,11 @@ def test_demo_flow_and_pages(server):
         page.get_by_role("heading", name="Your semantic estate").wait_for()
         page.keyboard.press("Tab")
         assert page.evaluate("document.activeElement.textContent") == "Skip to content"
-        page.evaluate("localStorage.setItem('sf-theme','light')")
+        assert page.evaluate("document.documentElement.dataset.theme") == "light"      # the day theme is the default
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()") == "#f3f5f9"
+        page.get_by_role("button", name="Switch to dark theme").click()
         page.reload()
-        assert page.evaluate("document.documentElement.dataset.theme") == "light"
+        assert page.evaluate("document.documentElement.dataset.theme") == "dark"       # the choice is remembered
         # reduced motion: the animated flows are not rendered at all
         ctx = b.new_context(reduced_motion="reduce", viewport={"width": 1440, "height": 900})
         calm = ctx.new_page()
@@ -247,5 +250,78 @@ def test_governance_evaluation_drift_traces_and_backup(server, tmp_path):
         with page.expect_download() as dl:
             page.get_by_role("button", name="Create and download backup").click()
         assert dl.value.suggested_filename.endswith(".zip")
+        assert not errors, errors
+        b.close()
+
+
+
+def test_guided_demo_runs_both_tours_end_to_end(server):
+    shots = os.environ.get("E2E_SHOTS_DIR")
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        page = b.new_page(viewport={"width": 1440, "height": 900})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/")
+        # quick tour, as a first-time user
+        page.get_by_role("button", name="Guided demo").click()
+        page.get_by_role("button", name="Quick tour", exact=False).click()
+        card = page.get_by_role("dialog")
+        card.get_by_role("heading", name="Welcome to Semantic Forge").wait_for()
+        page.keyboard.press("ArrowRight")                                    # demo data step
+        card.get_by_text("Checking the demo data").wait_for(state="hidden")
+        installer = card.get_by_role("button", name="Install the demo data")
+        if installer.count():
+            installer.click()
+        card.get_by_text("Demo data is installed").wait_for(timeout=90000)
+        seen = []
+        for _ in range(20):
+            title = card.locator("#gd-title").inner_text()
+            seen.append(title)
+            if title == "Ask in business terms":
+                card.get_by_role("button", name="Ask: open work order count by equipment type").click()
+                page.locator(".answer").first.wait_for(timeout=30000)
+                page.wait_for_timeout(700)
+                if shots:
+                    page.screenshot(path=os.path.join(shots, "tour-ask.png"))
+            if title == "Executive overview" and shots:
+                page.wait_for_timeout(900)
+                page.screenshot(path=os.path.join(shots, "tour-overview.png"))
+            if card.get_by_role("button", name="Finish").count():
+                break
+            card.get_by_role("button", name="Next").click()
+            page.wait_for_timeout(250)
+        assert seen[-1] == "You're ready" and "Trust, measured" in seen and len(seen) == 10, seen   # welcome step was before the loop
+        card.get_by_role("button", name="Finish").click()
+        assert page.get_by_role("dialog").count() == 0
+        # full story in presenter mode: talking points, live refusal, documents
+        page.get_by_role("button", name="Guided demo").click()
+        page.get_by_role("radio", name="I'm presenting").click()
+        page.get_by_role("button", name="Refinery reliability", exact=False).click()
+        card = page.get_by_role("dialog")
+        card.get_by_label("Presenter notes").wait_for()
+        titles = []
+        for _ in range(25):
+            title = card.locator("#gd-title").inner_text()
+            titles.append(title)
+            if title == "It refuses instead of guessing":
+                card.get_by_role("button", name="Ask: what is the weather in Dubai tomorrow?").click()
+                page.get_by_text("Not answerable from approved semantics").first.wait_for(timeout=30000)
+            if title == "Documents linked to the data":
+                card.get_by_role("button", name="Search: bearing temperature inspection").click()
+                page.locator(".link-graph").wait_for(timeout=30000)
+                page.wait_for_timeout(700)
+                if shots:
+                    page.screenshot(path=os.path.join(shots, "tour-documents.png"))
+            if title == "The business vocabulary" and shots:
+                page.wait_for_timeout(900)
+                page.screenshot(path=os.path.join(shots, "tour-ontology.png"))
+            if card.get_by_role("button", name="Finish").count():
+                break
+            page.keyboard.press("ArrowRight")                                # clicker-friendly
+            page.wait_for_timeout(250)
+        assert titles[-1] == "From raw tables to trusted knowledge" and len(titles) == 16, titles
+        page.keyboard.press("Escape")
+        assert page.get_by_role("dialog").count() == 0
         assert not errors, errors
         b.close()

@@ -1,4 +1,11 @@
-# User guide (phases 1–3)
+# User guide
+
+> **New here?** Click **Guided demo** in the top bar. The *Quick tour* (3 minutes) shows where everything is and asks a live
+> question. *Refinery reliability: the full demo* (12 minutes) tells the whole story from raw tables to agents and governance.
+> Choose **I'm presenting** for talking points and a timer. Move with the arrow keys or a presentation clicker, press **N** to show or hide the
+> notes, and **Esc** to leave. First-time visitors are offered the quick tour automatically.
+>
+> The app opens in the light (day) theme. Use the sun/moon button to switch; your choice is remembered. (phases 1–3)
 
 **Executive overview:** the semantic estate at a glance, computed live: data sources,
 published models, datasets, approved metrics and joins, semantic coverage (the share of

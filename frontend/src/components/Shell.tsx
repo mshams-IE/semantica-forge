@@ -6,10 +6,11 @@ import { api, type Me } from "../lib/api";
 import { CURRENT_PHASE, MODULES } from "../lib/modules";
 import { Logo } from "./ui";
 import { DataMesh } from "./DataMesh";
+import { GuidedDemoButton } from "./GuidedDemo";
 
 function useTheme(): [string, () => void] {
   const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("sf-theme") ?? "dark"; } catch { return "dark"; }
+    try { return localStorage.getItem("sf-theme") ?? "light"; } catch { return "light"; }
   });
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -50,6 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className="dot" /> {me.data.mode === "demo" ? "Demo mode" : "Enterprise"}
           </span>
         )}
+        <GuidedDemoButton />
         <button className="btn ghost icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
         </button>

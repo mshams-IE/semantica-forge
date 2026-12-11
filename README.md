@@ -31,6 +31,8 @@ as a Python library. There is no Helios server, graph database, vector database 
 | Document intelligence | Search with ACLs; identifiers in documents verified against the warehouse as you |
 | Governance and trust | Grounded vs. text-to-SQL evaluations, schema drift, product quality rules, traces, approval trail, backup, retention |
 
+**First time?** Open the app and click **Guided demo** in the top bar: a 3-minute quick tour, or a 12-minute presenter-ready story with talking points.
+
 ## Quick start (local, demo mode)
 
 ```sh

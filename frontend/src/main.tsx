@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./styles/app.css";
 import { ApiError } from "./lib/api";
 import { CURRENT_PHASE, MODULES } from "./lib/modules";
+import { GuidedDemoProvider } from "./components/GuidedDemo";
 import { Shell } from "./components/Shell";
 import { Empty, ToastProvider } from "./components/ui";
 import Overview from "./pages/Overview";
@@ -46,6 +47,7 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <BrowserRouter>
+          <GuidedDemoProvider>
           <Shell>
             <Routes>
               {MODULES.map((m) => (
@@ -56,6 +58,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="*" element={<div className="page"><Empty title="Page not found">This address does not exist.</Empty></div>} />
             </Routes>
           </Shell>
+          </GuidedDemoProvider>
         </BrowserRouter>
       </ToastProvider>
     </QueryClientProvider>

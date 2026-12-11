@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, BookOpen, Database, FileText, Fingerprint, GitBranch, Lock, MessagesSquare, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { api, type AskResult, type CatalogEntry, type ModelSummary, type TraceSummary } from "../lib/api";
@@ -90,6 +91,12 @@ export default function Ask() {
     onSuccess: (r) => { setResults((x) => [r, ...x].slice(0, 6)); qc.invalidateQueries({ queryKey: ["traces"] }); },
   });
   const submit = (text: string) => { if (text.trim().length >= 3) { setQ(text); ask.mutate(text); } };
+  // ?q=… runs a question on arrival (used by the guided demo and shareable links); the parameter is then cleared
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const preset = params.get("q");
+    if (preset) { submit(preset); setParams({}, { replace: true }); }
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="page wide">
       <PageHead eyebrow="Ask enterprise data" title="Ask in business terms">

@@ -24,8 +24,8 @@
   --navy-900: var(--brand-navy-900);
 }
 
-/* Dark is the default: it is how the studio is demonstrated on big screens. */
-:root, [data-theme="dark"] {
+/* Dark theme: chosen with the theme toggle (light, the day theme, is the default). */
+[data-theme="dark"] {
   color-scheme: dark;
   --bg: var(--brand-navy-950);
   --surface: var(--brand-navy-900);
@@ -55,7 +55,8 @@
   --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--brand-orange-bright);
 }
 
-[data-theme="light"] {
+/* Light (day) theme: the default, also before any script runs. */
+:root:not([data-theme="dark"]), [data-theme="light"] {
   color-scheme: light;
   --bg: #F3F5F9;
   --surface: #FFFFFF;
