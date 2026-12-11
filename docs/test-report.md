@@ -1,0 +1,48 @@
+# Test report — phase 1 (2026-12-11)
+
+Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
+Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
+
+## Results
+
+| Suite | Tests | Result |
+|---|---|---|
+| Unit (config precedence, secrets, Workbench detection, validation, AMP metadata) | 9 | ✅ 9 passed |
+| Integration (demo install → Ossie publish, overview from live state, Helios compile and run, refusals, restart persistence, LLM diagnostics) | 9 | ✅ 9 passed |
+| Security (fail-closed start-up, proxy secret, roles and audited denials, secret leakage in responses, audit and logs, headers, input validation, redaction) | 8 | ✅ 8 passed |
+| Browser end-to-end (demo install through the UI, all built pages, no console errors, keyboard skip link, theme persistence) | 1 | ✅ 1 passed |
+| **Total** | **27** | **✅ 27 passed** |
+
+Other checks: `ruff` clean · `tsc` strict clean · `pip-audit` on `requirements.lock`: 0
+known vulnerabilities · `npm audit --omit=dev`: 0 vulnerabilities · AMP flow simulated
+locally (steps 0 → 1 → 2 → launch, then step 2 rerun): ready, and the same content-addressed revision was produced again.
+
+## Acceptance criteria covered in phase 1
+
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | Launches from its AMP configuration | Local simulation of all AMP scripts; `test_project_metadata_is_valid` · 🧪 Workbench run pending |
+| 2 | Demo mode works without credentials | `test_demo_flow_and_pages`, `test_demo_install_publishes_a_valid_ossie_model` |
+| 8 | Published models are valid Ossie | Curated model validated with Helios's `ossie.format.validate` before publishing |
+| 11 | Helios compiles and executes supported queries | `test_governed_query_compiles_multi_hop_joins` (four-table join path) |
+| 12 | Invalid metrics and unsupported relationships rejected | `test_unknown_metric_is_refused`, `test_cross_fact_request_is_refused_not_guessed` |
+| 14 | Unauthorized access denied | `test_consumers_cannot_reach_admin_endpoints_and_denials_are_audited`, `test_proxy_header_requires_the_proxy_secret`, `test_service_identity_connection_is_refused_outside_demo` |
+| 16 | Restart preserves state | `test_state_survives_restart` |
+| 17 | Failed services give actionable diagnostics | `test_llm_test_diagnoses_unreachable_endpoint`, `test_llm_test_reports_missing_provider` |
+| 18 | No credentials in browser responses or logs | `test_secrets_are_not_returned_or_logged`, `test_secrets_never_appear_in_view`, `test_secret_is_encrypted_at_rest` |
+| 20 | No misleading hardcoded results | Overview reads only the registry, models and audit trail (`test_overview_is_computed_from_real_state`); unbuilt modules are labelled "planned" |
+
+## Not run here: needs a Cloudera environment
+
+These are written as runnable checks (the **Test connection** buttons and `semantic-forge check`)
+but have **not** been executed against real services. Do not treat them as passed.
+
+- 3 Real Impala connection and schema retrieval
+- 15 Effective-user verification under Impala impersonation (`EFFECTIVE_USER()`)
+- Atlas reachability and glossary listing
+- Sample inference against Cloudera AI Inference or a Qwen endpoint
+- AMP import on a real Workbench, including the application proxy's user header
+- PostgreSQL registry and application database
+- Offline install from a wheelhouse on an air-gapped runtime (`offline/` scripts are written but untested)
+
+Criteria 4–7, 9, 10, 13 and 19 belong to later phases.

@@ -1,0 +1,46 @@
+import React, { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import "./styles/app.css";
+import { ApiError } from "./lib/api";
+import { CURRENT_PHASE, MODULES } from "./lib/modules";
+import { Shell } from "./components/Shell";
+import { Empty, ToastProvider } from "./components/ui";
+import Overview from "./pages/Overview";
+import DataSources from "./pages/DataSources";
+import Admin from "./pages/Admin";
+import Setup from "./pages/Setup";
+import Planned from "./pages/Planned";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5000,
+      retry: (n, err) => !(err instanceof ApiError && err.status < 500) && n < 2,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+const BUILT: Record<string, React.ReactElement> = { "/": <Overview />, "/sources": <DataSources />, "/admin": <Admin /> };
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <BrowserRouter>
+          <Shell>
+            <Routes>
+              {MODULES.map((m) => (
+                <Route key={m.path} path={m.path} element={m.phase <= CURRENT_PHASE && BUILT[m.path] ? BUILT[m.path] : <Planned module={m} />} />
+              ))}
+              <Route path="/setup" element={<Setup />} />
+              <Route path="*" element={<div className="page"><Empty title="Page not found">This address does not exist.</Empty></div>} />
+            </Routes>
+          </Shell>
+        </BrowserRouter>
+      </ToastProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);

@@ -1,0 +1,47 @@
+# Configuration and environment variables
+
+Precedence, highest first: **environment → `helios.toml` (`HELIOS_CONFIG`) → values saved in the UI → Helios defaults.**
+A value set by the environment or the file shows in the UI as locked, with its source.
+
+## Semantic Forge (`SF_*`, deployment-level, not editable in the UI)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SF_MODE` | `demo` | `demo` or `enterprise` (fail closed) |
+| `SF_DATA_DIR` | `$CDSW_PROJECT_DIR/semantic-forge-data` | all persistent state |
+| `SF_DATABASE_URL` | SQLite in `SF_DATA_DIR` | application database (PostgreSQL optional) |
+| `SF_SECRET_KEY` | — | Fernet key for UI-managed secrets (required in enterprise mode) |
+| `SF_AUTH_MODE` | `local` | `local`, `proxy_header` or `jwt` |
+| `SF_LOCAL_USER` | `demo-admin` | the user in `local` mode |
+| `SF_TRUSTED_USER_HEADER` | — | header carrying the user in `proxy_header` mode |
+| `SF_TRUSTED_PROXY_SECRET` | — | shared secret the proxy must send in `X-SF-Proxy-Secret` |
+| `SF_JWT_JWKS_URL`, `SF_JWT_ISSUER`, `SF_JWT_AUDIENCE`, `SF_JWT_USERNAME_CLAIM` | — / — / — / `preferred_username` | JWT verification |
+| `SF_ADMIN_USERS` | — | comma-separated administrators (required in enterprise mode) |
+| `SF_HOST`, `SF_PORT` | `127.0.0.1`, `CDSW_APP_PORT` or 8100 | bind address |
+| `SF_LOG_LEVEL` | `INFO` | JSON logs on stdout, secrets scrubbed |
+| `SF_INSTALL_DEMO` | `true` | install the refinery demo pack during AMP setup |
+| `SF_PIP_FIND_LINKS` | — | offline wheelhouse directory |
+
+## Helios (read by Helios itself; shown locked in the UI)
+
+| Variable | Maps to |
+|---|---|
+| `HELIOS_PROFILE=workbench` | enables the Workbench variables below |
+| `INFERENCE_BASE_URL`, `INFERENCE_MODEL`, `INFERENCE_TOKEN` / `INFERENCE_API_KEY` | `[llm]` (OpenAI-compatible provider) |
+| `LLM_PROVIDER` | `llm.provider` |
+| `IMPALA_HOST`, `IMPALA_PORT`, `IMPALA_DATABASE`, `IMPALA_HTTP_PATH` | `[connections.default]` (engine `impala`) |
+| `IMPALA_PROXY_DELEGATION=true` | `identity = "impersonate"` |
+| `WORKLOAD_USER`, `WORKLOAD_PASSWORD` | Impala service credentials |
+| `ATLAS_BASE`, `ATLAS_USER`, `ATLAS_PASS`, `ATLAS_VERIFY_SSL` | `[catalogs.default]` (catalog `atlas`) |
+| `HELIOS_DATA_DIR` | Helios data directory (the AMP sets it inside the project) |
+| `HELIOS_REGISTRY_URL` | Helios registry database |
+| `HELIOS_LLM__*`, `HELIOS_CONNECTIONS__<NAME>__*`, … | any Helios setting, nested with `__` |
+| `HELIOS_CONFIG` | path of a `helios.toml` |
+
+## UI-managed sections
+
+LLM and AI inference · Impala · Apache Atlas · Registry and storage · TLS and trust ·
+Discovery and governance policies. Every section except the policies has a **Test** button
+that runs against the values in the form, saved or not. Changes marked **restart**
+(registry URL, artifact location, CA bundle) apply after a controlled application
+restart. Everything else applies to the next request or job.

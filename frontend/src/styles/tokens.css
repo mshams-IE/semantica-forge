@@ -1,0 +1,87 @@
+/* Semantic Forge design tokens. Two themes share one scale; components read only tokens. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-base: 14px; --fs-md: 16px; --fs-lg: 20px; --fs-xl: 26px; --fs-2xl: 34px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur: 160ms;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 68px;
+
+  /* brand */
+  --forge-500: #F7701D;
+  --forge-600: #DD5E0E;
+  --forge-ink: #0A1322;
+  --navy-900: #0A1322;
+}
+
+/* Dark is the default: it is how the studio is demonstrated on big screens. */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0A1322;
+  --surface: #101C30;
+  --surface-2: #15243D;
+  --surface-3: #1B2D4B;
+  --border: #22324F;
+  --border-strong: #31476D;
+  --text: #E9EEF6;
+  --text-muted: #9AA8BF;
+  --text-faint: #8392AA;
+  --accent: #F7701D;
+  --accent-text: #FF8A3D;
+  --accent-soft: rgba(247, 112, 29, 0.14);
+  --on-accent: #0A1322;
+  --ok: #2BB39A;   --ok-soft: rgba(43, 179, 154, 0.15);
+  --warn: #E8A317; --warn-soft: rgba(232, 163, 23, 0.15);
+  --fail: #F2555A; --fail-soft: rgba(242, 85, 90, 0.15);
+  --info: #5B9BFF; --info-soft: rgba(91, 155, 255, 0.15);
+  /* semantic layers: physical, semantic, ontology, product, agent */
+  --layer-physical: #7C8DB0;
+  --layer-semantic: #5B9BFF;
+  --layer-ontology: #A47CF3;
+  --layer-product: #F7701D;
+  --layer-agent: #2BB39A;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px #FF8A3D;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F4F6FA;
+  --surface: #FFFFFF;
+  --surface-2: #EEF2F7;
+  --surface-3: #E3E9F2;
+  --border: #D8DFEA;
+  --border-strong: #B9C4D6;
+  --text: #0E1A2B;
+  --text-muted: #4E5F78;
+  --text-faint: #5F6F87;
+  --accent: #F7701D;
+  --accent-text: #B84A06;
+  --accent-soft: rgba(247, 112, 29, 0.12);
+  --on-accent: #0A1322;
+  --ok: #128A74;   --ok-soft: rgba(18, 138, 116, 0.12);
+  --warn: #9A6A00; --warn-soft: rgba(196, 135, 0, 0.14);
+  --fail: #C4262C; --fail-soft: rgba(196, 38, 44, 0.10);
+  --info: #2366D1; --info-soft: rgba(35, 102, 209, 0.10);
+  --layer-physical: #5A6B8C;
+  --layer-semantic: #2366D1;
+  --layer-ontology: #7B4FD6;
+  --layer-product: #C9560C;
+  --layer-agent: #128A74;
+  --shadow: 0 1px 2px rgba(14,26,43,.06), 0 8px 24px rgba(14,26,43,.08);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px #B84A06;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+  *, *::before, *::after { animation-duration: 0ms !important; transition-duration: 0ms !important; }
+}

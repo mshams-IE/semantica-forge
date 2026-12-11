@@ -1,0 +1,14 @@
+line-length = 150
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "S", "SIM"]
+# B008: FastAPI's Depends() in defaults is the framework's idiom.
+# S101: asserts in tests. S608: SQL text in demo generators uses fixed identifiers, never input.
+ignore = ["B008", "S101", "S608", "SIM102", "SIM105", "E501", "UP042"]
+
+[lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"amp/**" = ["S603", "E402", "UP036"]
+"backend/semantic_forge/demo/**" = ["S311"]  # seeded synthetic data, not cryptography
+"backend/semantic_forge/migrations/versions/**" = ["W291"]

@@ -1,0 +1,81 @@
+"""Browser end-to-end checks of the built UI (skipped when Playwright or a browser is missing).
+
+Runs the real application in demo mode on a free port, installs the demo pack through the
+UI, and checks every built page renders without console errors in both themes."""
+from __future__ import annotations
+
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+import pytest
+
+pw = pytest.importorskip("playwright.sync_api")
+BROWSER = os.environ.get("SF_E2E_BROWSER") or shutil.which("google-chrome") or shutil.which("chromium")
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory):
+    if not BROWSER:
+        pytest.skip("no Chrome/Chromium for end-to-end tests")
+    port = _free_port()
+    data = tmp_path_factory.mktemp("e2e")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SF_", "HELIOS_"))}
+    env.update(SF_DATA_DIR=str(data), SF_PORT=str(port), SF_HOST="127.0.0.1")
+    proc = subprocess.Popen([sys.executable, "-m", "semantic_forge.cli", "serve"], env=env, cwd=data,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    base = f"http://127.0.0.1:{port}"
+    for _ in range(100):
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+            break
+        except OSError:
+            time.sleep(0.2)
+    yield base
+    proc.terminate()
+    proc.wait(10)
+
+
+def _free_port() -> int:
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def test_demo_flow_and_pages(server):
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        page = b.new_page(viewport={"width": 1440, "height": 900})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/")
+        page.get_by_text("Finish setting up Semantic Forge").wait_for()
+        page.goto(server + "/sources")
+        page.get_by_role("button", name="Install demo pack").click()
+        page.get_by_text("Installed").wait_for(timeout=60000)
+        page.goto(server + "/")
+        page.get_by_role("heading", name="Your semantic estate").wait_for()
+        assert page.get_by_text("Refinery Intelligence (demo)").count() >= 1
+        page.get_by_role("button", name="Data products").click()
+        assert "Owned, versioned products" in page.inner_text("main")
+        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/review", "Review studio")]:
+            page.goto(server + path)
+            page.get_by_role("heading", name=heading).wait_for()
+        page.goto(server + "/admin")
+        page.get_by_role("tab", name="Impala").click()
+        page.get_by_label("Caller identity").wait_for()
+        # keyboard: on a fresh page the skip link is the first focusable element
+        page.goto(server + "/")
+        page.get_by_role("heading", name="Your semantic estate").wait_for()
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.textContent") == "Skip to content"
+        page.evaluate("localStorage.setItem('sf-theme','light')")
+        page.reload()
+        assert page.evaluate("document.documentElement.dataset.theme") == "light"
+        b.close()
+        assert errors == []

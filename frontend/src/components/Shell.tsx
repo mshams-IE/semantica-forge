@@ -1,0 +1,84 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, UserRound } from "lucide-react";
+import { api, type Me } from "../lib/api";
+import { CURRENT_PHASE, MODULES } from "../lib/modules";
+import { Logo } from "./ui";
+
+function useTheme(): [string, () => void] {
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem("sf-theme") ?? "dark"; } catch { return "dark"; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("sf-theme", theme); } catch { /* storage unavailable */ }
+  }, [theme]);
+  return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const [theme, toggleTheme] = useTheme();
+  const [collapsed, setCollapsed] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/api/me") });
+  const isAdmin = me.data?.roles.includes("admin");
+  const groups = ["Overview", "Build", "Deliver", "Activate and govern"] as const;
+
+  return (
+    <div className={`shell${collapsed ? " collapsed" : ""}${navOpen ? " nav-open" : ""}`}>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="topbar">
+        <button aria-label="Open navigation" onClick={() => setNavOpen((o) => !o)} className="btn ghost icon-btn nav-toggle"><Menu size={18} /></button>
+        <div className="brand">
+          <Logo />
+          <div>
+            <div className="brand-name">SEMANTIC <b>FORGE</b></div>
+            <div className="brand-sub">AI Data Product Studio</div>
+          </div>
+        </div>
+        <span className="muted" style={{ fontSize: 13 }}>Transform enterprise data into business knowledge.</span>
+        <div className="spacer" />
+        {me.data && (
+          <span className={`badge ${me.data.mode === "demo" ? "warn" : "ok"}`} title={me.data.mode === "demo" ? "Synthetic demo data; enterprise guarantees are off" : "Enterprise mode: verified identity, fail closed"}>
+            <span className="dot" /> {me.data.mode === "demo" ? "Demo mode" : "Enterprise"}
+          </span>
+        )}
+        <button className="btn ghost icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
+        {me.data && (
+          <span className="row" style={{ gap: 8 }} title={Object.values(me.data.role_labels).join(", ")}>
+            <UserRound size={18} aria-hidden />
+            <span style={{ fontWeight: 550 }}>{me.data.username}</span>
+            <span className="faint" style={{ fontSize: 12 }}>{me.data.roles.filter((r) => r !== "consumer").join(" · ") || "consumer"}</span>
+          </span>
+        )}
+        <span className="powered">Powered by <b>CLOUDERA</b></span>
+      </header>
+      <nav className="sidebar" aria-label="Modules">
+        {groups.map((g) => (
+          <div key={g}>
+            <div className="nav-group"><span>{g}</span></div>
+            {MODULES.filter((m) => m.group === g && (!m.role || isAdmin)).map((m) => {
+              const Icon = m.icon;
+              return (
+                <NavLink key={m.path} to={m.path} end={m.path === "/"} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+                  title={collapsed ? m.label : undefined} onClick={() => setNavOpen(false)}>
+                  <Icon size={18} aria-hidden />
+                  <span className="nav-label">{m.label}</span>
+                  {m.phase > CURRENT_PHASE && <span className="soon">planned</span>}
+                </NavLink>
+              );
+            })}
+          </div>
+        ))}
+        <div className="spacer" />
+        <button className="btn ghost" onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} style={{ justifyContent: collapsed ? "center" : "flex-start" }}>
+          {collapsed ? <PanelLeftOpen size={18} /> : <><PanelLeftClose size={18} /><span className="nav-label">Collapse</span></>}
+        </button>
+      </nav>
+      <main className="main" id="main" tabIndex={-1}>{children}</main>
+    </div>
+  );
+}

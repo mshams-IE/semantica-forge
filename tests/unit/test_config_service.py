@@ -1,0 +1,87 @@
+"""Configuration precedence, validation and secret handling."""
+from __future__ import annotations
+
+import pytest
+from semantic_forge.app_settings import AppSettings
+from semantic_forge.db import Database
+from semantic_forge.migrations import upgrade
+from semantic_forge.security.secrets import SecretStore
+from semantic_forge.services.config_service import ConfigError, ConfigService
+
+
+@pytest.fixture
+def config(tmp_path, monkeypatch):
+    monkeypatch.setenv("SF_DATA_DIR", str(tmp_path / "data"))
+    app = AppSettings()
+    app.data_dir.mkdir(parents=True)
+    upgrade(app.db_url)
+    db = Database(app.db_url)
+    return ConfigService(app, db, SecretStore(app, db))
+
+
+def test_ui_values_build_real_helios_settings(config):
+    config.save({"llm.provider": "openai", "llm.base_url": "https://inference.example/v1", "llm.model": "qwen3"},
+                {"llm.api_key": "sk-test-123456"}, "admin")
+    s = config.build().settings
+    assert s.llm.provider == "openai" and s.llm.model == "qwen3"
+    assert s.llm.api_key.get_secret_value() == "sk-test-123456"
+
+
+def test_secrets_never_appear_in_view(config):
+    config.save({}, {"llm.api_key": "sk-very-secret-value"}, "admin")
+    view = config.view()
+    assert "sk-very-secret-value" not in repr(view)
+    f = next(f for f in view["fields"] if f["key"] == "llm.api_key")
+    assert f["set"] is True and f["value"] is None and f["fingerprint"]
+
+
+def test_secret_is_encrypted_at_rest(config):
+    config.save({}, {"llm.api_key": "sk-plaintext-check"}, "admin")
+    from semantic_forge.db import SecretEntry
+    with config.db.session() as s:
+        row = s.get(SecretEntry, "llm.api_key")
+        assert "sk-plaintext-check" not in row.ciphertext
+
+
+def test_environment_wins_and_locks_the_field(config, monkeypatch):
+    monkeypatch.setenv("HELIOS_LLM__MODEL", "env-model")
+    monkeypatch.setenv("HELIOS_LLM__PROVIDER", "openai")
+    view = {f["key"]: f for f in config.view()["fields"]}
+    assert view["llm.model"]["locked"] and view["llm.model"]["value"] == "env-model"
+    with pytest.raises(ConfigError, match="managed"):
+        config.save({"llm.model": "ui-model"}, {}, "admin")
+
+
+def test_workbench_variables_are_detected(config, monkeypatch):
+    monkeypatch.setenv("HELIOS_PROFILE", "workbench")
+    monkeypatch.setenv("INFERENCE_BASE_URL", "https://ai-inference.example/v1")
+    monkeypatch.setenv("INFERENCE_MODEL", "meta/llama-3.3-70b-instruct")
+    monkeypatch.setenv("INFERENCE_TOKEN", "jwt-abcdef123456")
+    view = {f["key"]: f for f in config.view()["fields"]}
+    assert view["llm.base_url"]["locked"] and view["llm.base_url"]["source"] == "Workbench environment"
+    assert view["llm.api_key"]["set"] and view["llm.api_key"]["value"] is None
+    s = config.build().settings
+    assert s.llm.model == "meta/llama-3.3-70b-instruct"
+
+
+def test_invalid_values_are_rejected_before_saving(config):
+    with pytest.raises(ConfigError):
+        config.save({"llm.timeout_seconds": -3}, {}, "admin")
+    with pytest.raises(ConfigError):
+        config.save({"llm.provider": "not-a-provider"}, {}, "admin")
+    with pytest.raises(ConfigError):
+        config.save({"llm.base_url": "ftp://x"}, {}, "admin")
+    assert config.ui_values() == {}
+
+
+def test_helios_validation_is_applied(config):
+    # Impala in impersonate mode needs a workload user and password: Helios's own rule.
+    with pytest.raises(ConfigError, match="Impala connection"):
+        config.save({"connections.default.engine": "impala", "connections.default.host": "impala.example",
+                     "connections.default.identity": "impersonate"}, {}, "admin")
+
+
+def test_policies_have_defaults(config):
+    assert config.policy("policy.review.auto_accept_threshold") == 0.9
+    config.save({"policy.review.auto_accept_threshold": 0.95}, {}, "admin")
+    assert config.policy("policy.review.auto_accept_threshold") == 0.95
