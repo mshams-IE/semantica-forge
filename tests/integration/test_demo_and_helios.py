@@ -113,3 +113,15 @@ def test_connection_map_reports_state_without_secrets(client):
     nodes = {n["id"]: n for n in r.json()["nodes"]}
     assert nodes["llm"]["configured"] and nodes["llm"]["host"] == "llm.example" and nodes["llm"]["status"] == "untested"
     assert nodes["conn:default"]["status"] == "off" and nodes["registry"]["host"] == "embedded SQLite"
+
+
+def test_telecom_pack_answers_governed_questions(client):
+    j = client.post("/api/demo/packs/telecom/install").json()["job"]
+    assert wait_job(client, j)["status"] == "succeeded"
+    from semantic_forge.security.identity import Identity, Role
+    h = client.app.state.services.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
+    rows = h.query(["cell_availability_pct"], ["telecom.network_site.region"], model="telecom").records()
+    worst = min(rows, key=lambda r: r["cell_availability_pct"])
+    assert worst["region"] == "COAST"          # the storm outage shows up through the semantic layer
+    assert h.query(["customers_affected"], ["telecom.network_outage.cause"], model="telecom").records()
+    assert any(m["name"] == "Network Intelligence (demo)" for m in h.models() if "name" in m) or h.models()

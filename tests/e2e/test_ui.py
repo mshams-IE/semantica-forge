@@ -56,8 +56,8 @@ def test_demo_flow_and_pages(server):
         page.goto(server + "/")
         page.get_by_text("Finish setting up Semantic Forge").wait_for()
         page.goto(server + "/sources")
-        page.get_by_role("button", name="Install demo pack").click()
-        page.get_by_text("Installed").wait_for(timeout=60000)
+        page.get_by_role("button", name="Install demo pack").first.click()
+        page.get_by_text("Installed").first.wait_for(timeout=60000)
         page.goto(server + "/")
         page.get_by_role("heading", name="Your semantic estate").wait_for()
         assert page.get_by_text("Refinery Intelligence (demo)").count() >= 1
@@ -76,7 +76,17 @@ def test_demo_flow_and_pages(server):
         assert page.locator(".tnode").count() == 4 and page.locator(".react-flow__edge").count() >= 3
         page.goto(server + "/review")
         page.get_by_text("Nothing to review yet").wait_for()
-        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/ontology", "Ontology studio")]:
+        # data product from the workbench, then the registry
+        page.goto(server + "/products?new=1")
+        page.get_by_label("Product id").fill("e2e-product")
+        page.get_by_role("button", name="Create draft").click()
+        page.get_by_role("heading", name="e2e-product").wait_for()
+        page.get_by_role("tab", name="Contract").click()
+        page.get_by_text("valid against the ODCS schema").wait_for()
+        page.goto(server + "/registry")
+        page.get_by_text("valid Ossie").wait_for()
+        assert page.locator(".tl-item.active").count() == 1
+        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/ontology", "Ontology studio"), ("/products", "Governed data products")]:
             page.goto(server + path)
             page.get_by_role("heading", name=heading).wait_for()
         page.goto(server + "/admin")

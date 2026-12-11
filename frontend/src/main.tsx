@@ -15,6 +15,8 @@ import Planned from "./pages/Planned";
 import Discovery from "./pages/Discovery";
 import Explorer from "./pages/Explorer";
 import Review from "./pages/Review";
+import Registry from "./pages/Registry";
+import Products, { ProductDetail } from "./pages/Products";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,6 +31,7 @@ const queryClient = new QueryClient({
 const BUILT: Record<string, React.ReactElement> = {
   "/": <Overview />, "/sources": <DataSources />, "/admin": <Admin />,
   "/discovery": <Discovery />, "/explorer": <Explorer />, "/review": <Review />,
+  "/products": <Products />, "/registry": <Registry />,
 };
 
 createRoot(document.getElementById("root")!).render(
@@ -42,6 +45,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route key={m.path} path={m.path} element={m.phase <= CURRENT_PHASE && BUILT[m.path] ? BUILT[m.path] : <Planned module={m} />} />
               ))}
               <Route path="/setup" element={<Setup />} />
+              <Route path="/products/:id" element={<ProductDetail />} />
               <Route path="*" element={<div className="page"><Empty title="Page not found">This address does not exist.</Empty></div>} />
             </Routes>
           </Shell>

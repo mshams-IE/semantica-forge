@@ -84,7 +84,7 @@ function edgeStyle(e: GraphEdge): Partial<Edge> {
   };
 }
 
-function Canvas({ graph, onPickTables }: { graph: Graph; onPickTables: (ids: string[]) => void }) {
+function Canvas({ graph, onPickTables, onMakeProduct }: { graph: Graph; onPickTables: (ids: string[]) => void; onMakeProduct?: (ids: string[]) => void }) {
   const [query, setQuery] = useState("");
   const [minConf, setMinConf] = useState(0);
   const [showWeak, setShowWeak] = useState(true);
@@ -154,7 +154,8 @@ function Canvas({ graph, onPickTables }: { graph: Graph; onPickTables: (ids: str
           {selected.length > 1 && (
             <div className="stack tight" style={{ marginBottom: 16 }}>
               <b>{selected.length} tables selected</b>
-              <button className="btn primary sm" onClick={() => onPickTables(selected)}><Sparkles size={14} /> Discover these as a model</button>
+              {onMakeProduct && <button className="btn primary sm" onClick={() => onMakeProduct(selected)}><Sparkles size={14} /> Create a data product from these</button>}
+              <button className={`btn sm${onMakeProduct ? "" : " primary"}`} onClick={() => onPickTables(selected)}><Sparkles size={14} /> Discover these as a model</button>
               <span className="faint" style={{ fontSize: 12 }}>Drag on the canvas to lasso; Shift-click to add.</span>
             </div>)}
           {fNode ? (
@@ -227,7 +228,7 @@ export default function Explorer() {
                 <StatusBadge status="ok">{graph.data!.edges.length} relationships</StatusBadge>
                 {run && <Link className="btn sm" to={`/review?run=${run}`}>Open in review</Link>}
               </div>
-              <ReactFlowProvider><Canvas graph={graph.data!} onPickTables={(ids) => nav(`/discovery?tables=${encodeURIComponent(ids.map((i) => (i.includes(".") ? i : `${graph.data!.nodes.find((n) => n.id === i)?.table ?? i}`)).join(","))}`)} /></ReactFlowProvider>
+              <ReactFlowProvider><Canvas graph={graph.data!} onMakeProduct={model ? (ids) => nav(`/products?new=1&model=${model}&datasets=${encodeURIComponent(ids.join(","))}`) : undefined} onPickTables={(ids) => nav(`/discovery?tables=${encodeURIComponent(ids.map((i) => (i.includes(".") ? i : `${graph.data!.nodes.find((n) => n.id === i)?.table ?? i}`)).join(","))}`)} /></ReactFlowProvider>
             </>)}
     </div>
   );

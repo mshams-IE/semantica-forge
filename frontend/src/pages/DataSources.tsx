@@ -43,10 +43,6 @@ export function DemoPacks() {
           </div>
         </div>
       ))}
-      <div className="card stack">
-        <div className="row"><FlaskConical size={18} aria-hidden /><h3>Telecommunications — Network Intelligence</h3></div>
-        <p className="muted">Sites, cells, counters, alarms, outages and trouble tickets. Ships in a later phase.</p>
-      </div>
     </div>
   );
 }

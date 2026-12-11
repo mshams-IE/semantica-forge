@@ -59,6 +59,7 @@ def overview(svc) -> dict[str, Any]:
         "totals": {**tot, "published_models": len(published), "models": len(models),
                    "revisions": sum(m["revisions"] for m in models)},
         "semantic_coverage": round(tot["described_fields"] / tot["fields"], 4) if tot["fields"] else None,
+        "products": _products(svc),
         "jobs": svc.jobs.list(limit=8),
         "exceptions": [e for e in svc.audit.recent(200) if e["outcome"] in ("denied", "error")][:8],
         "activity": svc.audit.recent(12),
@@ -66,3 +67,10 @@ def overview(svc) -> dict[str, Any]:
                         "errors": svc.audit.counts("helios.run_query", "error")},
     })
     return result
+
+
+def _products(svc) -> dict[str, int]:  # noqa: ANN001
+    from semantic_forge.services.products import ProductService
+    items = ProductService(svc).list()
+    return {"total": len(items), "published": sum(1 for p in items if p["status"] in ("published", "active")),
+            "active": sum(1 for p in items if p["status"] == "active"), "in_review": sum(1 for p in items if p["status"] in ("review", "approved"))}

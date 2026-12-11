@@ -41,6 +41,7 @@ export default function Overview() {
         <Kpi label="Approved joins" value={t.relationships} sub="verified relationships" />
         <Kpi label="Semantic coverage" value={d.semantic_coverage == null ? "—" : `${Math.round(d.semantic_coverage * 100)}%`}
           meter={d.semantic_coverage} sub={`${t.described_fields} of ${t.fields} fields described`} />
+        <Kpi label="Data products" value={d.products.published} sub={`${d.products.active} active · ${d.products.in_review} in review`} />
         <Kpi label="Governed queries" value={d.query_stats.total} sub={`${d.query_stats.denied} denied · ${d.query_stats.errors} failed`} />
       </section>
 
@@ -52,7 +53,7 @@ export default function Overview() {
         </div>
         <LivingArchitecture stats={{ sources: d.data_sources.length, demoSources: d.data_sources.filter((x) => x.demo).length, datasets: t.datasets,
           joins: t.relationships, metrics: t.metrics, models: t.published_models, coverage: d.semantic_coverage, queries: d.query_stats.total,
-          denied: d.query_stats.denied, products: null, agents: null }} />
+          denied: d.query_stats.denied, products: d.products.published, agents: null }} />
       </section>
 
       <div className="grid two">

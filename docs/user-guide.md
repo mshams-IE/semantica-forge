@@ -1,4 +1,4 @@
-# User guide (phases 1–2)
+# User guide (phases 1–3)
 
 **Executive overview:** the semantic estate at a glance, computed live: data sources,
 published models, datasets, approved metrics and joins, semantic coverage (the share of
@@ -39,3 +39,22 @@ Filter to *Needs explicit decision* first. Each proposal shows its evidence, the
 rationale and any risks. Modelers can edit and add notes. Reviewers accept, reject, bulk-accept
 low-risk items above the threshold, and publish. If someone else changed the review, your
 action is refused and the page reloads the latest version.
+
+## Data product factory
+
+**Catalog** lists published products: their purpose, metrics, owner, freshness and intended
+consumers. **Workbench** creates new products from a published model; you can also lasso tables
+in the relationship explorer and choose *Create a data product from these*.
+
+Work through the tabs (definition, datasets and metrics, quality and rules, SLA and access) until
+the readiness ring is complete, then move the product along its lifecycle. Approving, publishing and
+activating need the reviewer role. Publishing pins the model revision and freezes the ODCS contract.
+To change a published product, start a new version. You can compare published versions, and each
+contract downloads as YAML or JSON.
+
+## Model registry
+
+Each model shows its revisions as a timeline, with the active one marked. Inspect any revision
+as YAML or JSON, check its validation, compare it with the previous revision, or **Activate**
+an earlier one to roll back. Queries and agents switch to it immediately, and the change is recorded.
+**Import Ossie** publishes a model from a file after Helios validates it.

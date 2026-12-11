@@ -35,7 +35,14 @@ def _refinery() -> Pack:
                 generate.build, model.model_document, model.reference_suite)
 
 
-PACKS: dict[str, Callable[[], Pack]] = {"refinery": _refinery}
+def _telecom() -> Pack:
+    from semantic_forge.demo.telecom import generate, model
+    return Pack("telecom", "Network Intelligence", "Telecommunications",
+                "Radio sites and cells, hourly performance counters, alarms, outages and trouble tickets.",
+                generate.build, model.model_document, model.reference_suite)
+
+
+PACKS: dict[str, Callable[[], Pack]] = {"refinery": _refinery, "telecom": _telecom}
 INSTALLED_KEY = "app.demo_packs"
 
 

@@ -66,6 +66,7 @@ export interface Overview {
   semantic_coverage: number | null;
   jobs: JobSummary[]; exceptions: AuditEntry[]; activity: AuditEntry[];
   query_stats: { total: number; denied: number; errors: number };
+  products: { total: number; published: number; active: number; in_review: number };
 }
 export interface SetupStatus {
   mode: string; needs_setup: boolean; workbench_detected: boolean; profile: string | null; secrets_available: boolean; helios_error: string | null; can_configure: boolean;
@@ -100,3 +101,28 @@ export interface ReviewItem {
   explicit: boolean; bulk_eligible: boolean; editable: string[]; history: { decision: string; actor: string; at: string; note: string | null }[];
 }
 export interface ReviewState { run_id: string; model_id: string; version: number; status: string; published_revision: string | null; threshold: number; llm: Record<string, unknown>; counts: Record<string, Record<string, number>>; items: ReviewItem[]; pending_explicit: number; editors: string[]; }
+
+// ---------------------------------------------------------------- phase 3
+export interface RegistryModel extends ModelSummary { products: { id: string; name: string; status: string }[]; }
+export interface Revision { id: string; published_at: string; published_by: string | null; ossie_version: string | null; size_bytes: number; discovery_run_id: string | null; source: string; counts: Record<string, number>; active: boolean; }
+export interface RegistryDetail {
+  model: { id: string; name: string; description: string; status: string; data_sources: string[] };
+  active: string | null; active_sequence: number | null; revisions: Revision[];
+  activations: { revision_id: string; sequence: number; at: string; by: string | null; previous: string | null }[];
+}
+export interface ModelDiff { [section: string]: { added: string[]; removed: string[]; changed: { name: string; changes: Record<string, [unknown, unknown]> }[] } | Record<string, Record<string, number>>; }
+export interface ProductSpec {
+  purpose?: string; usage?: string; limitations?: string; datasets: string[]; metrics: string[]; business_rules: string[];
+  quality: { dataset: string; field: string; rule: string; value?: string; description?: string }[];
+  freshness: { value: number | null; unit: string }; retention_days?: number | null; access: { role: string; access: string; description: string }[];
+  consumers: string[]; tags: string[]; materialization: { mode: string; name?: string | null; dimensions?: string[] }; pinned_revision?: string;
+}
+export interface Product {
+  id: string; name: string; domain: string; owner: string; steward: string; status: string; model_id: string; version: number; spec: ProductSpec;
+  created_by: string; created_at: string; updated_at: string | null; row_version: number; description: string;
+  versions?: { version: number; status: string; model_revision: string | null; note: string | null; created_by: string; created_at: string }[];
+  events?: { from: string; to: string; actor: string; note: string | null; at: string }[];
+  contract?: { yaml: string; errors: string[]; valid: boolean };
+  checks?: { id: string; label: string; ok: boolean }[]; next?: string[];
+}
+export interface CatalogEntry { id: string; name: string; domain: string; owner: string; steward: string; status: string; version: number; model_id: string; model_revision: string | null; purpose: string; metrics: string[]; datasets: string[]; consumers: string[]; tags: string[]; freshness: { value: number | null; unit: string } | null; }

@@ -24,7 +24,7 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | 1 Executive overview | Live KPIs, semantic coverage, architecture flow, models, exceptions, activity | ✅ |
 | 2 Data sources | Connections, Helios data sources, schema browser, demo packs | ✅ DuckDB · 🧪 Impala |
 | 7 Demo: refinery | Seeded SAP PM, PI AF, PI archive, thresholds, document metadata; curated Ossie model; reference questions | ✅ |
-| Demo: telecom | Network intelligence pack | 🗓️ phase 3 |
+| Demo: telecom | Seeded sites, cells, hourly KPIs, alarms, outages, tickets; curated Ossie model (15 KPIs); reference questions | ✅ |
 | 3 AI discovery | Harvest → profile → propose with Helios as background jobs; objective and domain as trusted LLM context | ✅ (propose with a test double) · 🧪 with a real LLM |
 | | Resume from the last finished stage; cancel between stages; interrupted-job recovery | ✅ |
 | | Uncontrolled-scan guard: tables above the row limit are held until excluded or explicitly allowed | ✅ |
@@ -34,15 +34,24 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | 4 Relationship explorer | Graph of datasets and joins from runs or published models; evidence panel (overlap, orphans, cardinality, origin) | ✅ |
 | | Search, evidence filter, suggested/rejected toggle, neighbourhood focus, minimap | ✅ |
 | | Lasso or Shift-select tables → new discovery scoped to them | ✅ |
-| | Business and ontology relationship layers; select → data product | 🗓️ phases 3 and 6 |
+| | Select tables in a published model → new data product | ✅ |
+| | Business and ontology relationship layers | 🗓️ phase 6 |
 | 5 Review studio | Evidence, rationale, risks, explicit-approval rules, alternatives, history with reviewer and time | ✅ |
 | | Accept, reject, edit, clear, notes, bulk-accept low-risk above a threshold | ✅ |
 | | Regenerate a dataset with the reviewer's business context | ✅ (test double) · 🧪 real LLM |
 | | Optimistic concurrency (409 on stale versions); separation-of-duties policy | ✅ |
 | | Publish through Helios's Publisher (validated Ossie, new revision) | ✅ |
-| | Compare semantic revisions | 🗓️ phase 3 (model registry) |
-| 7 Data product factory | ODCS v3 contracts, lifecycle, catalog | 🗓️ phase 3 |
-| 8 Model registry | Ossie inspection, validation, diff, rollback, import and export | 🗓️ phase 3 |
+| | Compare semantic revisions | ✅ in the model registry |
+| 7 Data product factory | Owner, steward, domain, datasets, metrics, business rules, quality expectations, freshness/retention, access roles, consumers | ✅ |
+| | Lifecycle draft → discovery → review → approved → published → active → deprecated, with readiness gates, reviewer role and separation of duties | ✅ |
+| | ODCS v3.1.0 contract (YAML/JSON) generated from the product and the Ossie revision, validated against the vendored ODCS schema | ✅ |
+| | Publishing pins the model revision and freezes the contract; new versions, clone, version compare (spec + contract diff), export | ✅ |
+| | Marketplace-style catalog of published products with search | ✅ |
+| | Optional materialization: generated CREATE VIEW proposal (not executed — a governed platform change) | ✅ preview · execution intentionally out of scope |
+| 8 Model registry | Models with linked products; revision timeline; YAML/JSON inspection with highlighting; validation with warnings | ✅ |
+| | Semantic diff between revisions (datasets, fields, joins, metrics) | ✅ |
+| | Rollback/reactivation through Helios's activation log (optimistic concurrency, recorded) | ✅ |
+| | Import (validated by Helios before writing) and export | ✅ |
 | 9 Ask enterprise data | Grounded question → Helios compile → run as user → explain | 🗓️ phase 4 (Helios compiler already verified in tests) |
 | | Cross-fact questions | ⬆️ one fact per request in Helios 0.3.0 → explicit multi-query plans in phase 4 |
 | 11 Agents & MCP | Authenticated remote MCP over Helios tools | 🗓️ phase 5 |

@@ -18,7 +18,7 @@ const STAGES: Stage[] = [
     lines: (s) => [`${s.models} published`, s.coverage == null ? "—" : `${Math.round(s.coverage * 100)}% described`],
     detail: "What people approved in the review studio, published as Ossie revisions: business names, metrics, joins and synonyms." },
   { id: "products", x: 910, title: "Data products", sub: "owned · contracted · discoverable", color: "var(--layer-product)",
-    lines: (s) => [`${s.metrics} approved metrics`, s.products == null ? "factory: phase 3" : `${s.products} products`],
+    lines: (s) => [`${s.products ?? 0} published product${s.products === 1 ? "" : "s"}`, `${s.metrics} approved metrics`],
     detail: "Owned, versioned products with ODCS contracts over approved semantics. No data is copied to publish one." },
   { id: "agents", x: 1170, title: "AI agents and apps", sub: "MCP · Agent Studio · BI", color: "var(--layer-agent)",
     lines: (s) => [`${s.queries} governed queries`, s.denied ? `${s.denied} denied` : "0 denied"],

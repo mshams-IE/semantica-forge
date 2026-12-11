@@ -1,4 +1,4 @@
-# Test report — phases 1–2 (2026-12-11)
+# Test report — phases 1–3 (2026-12-11)
 
 Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
 Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
@@ -11,8 +11,10 @@ Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was a
 | Integration (demo install → Ossie publish, overview from live state, Helios compile and run, refusals, restart persistence, LLM diagnostics) | 9 | ✅ 9 passed |
 | Security (fail-closed start-up, proxy secret, roles and audited denials, secret leakage in responses, audit and logs, headers, input validation, redaction) | 8 | ✅ 8 passed |
 | Discovery and review (no-LLM run with real evidence, key scout finds SAP↔PI join, full propose → review → publish, explicit-approval rules, bulk accept, 409 on stale versions, edit history, large-table guard and resume, role checks, input validation) | 5 | ✅ 5 passed |
-| Browser end-to-end (demo install, discovery run through the UI, graph rendering, all built pages, no console errors, keyboard skip link, theme persistence) | 1 | ✅ 1 passed |
-| **Total** | **32** | **✅ 32 passed** |
+| Registry and products (document, validation, import, semantic diff, rollback with concurrency, invalid import refused; product lifecycle gates, ODCS validation, stale-edit 409, read-only after publish, new version and compare, catalog, materialization preview, role checks) | 5 | ✅ 5 passed |
+| Connection map and telecom pack (no secrets in the map; governed KPIs show the storm region) | 2 | ✅ 2 passed |
+| Browser end-to-end (demo install, discovery through the UI, graph, product creation with valid contract, registry, all built pages, no console errors, reduced motion, keyboard, theme) | 1 | ✅ 1 passed |
+| **Total** | **39** | **✅ 39 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
