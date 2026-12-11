@@ -4,10 +4,17 @@ The package source is detected (see _install_source.py): the project's offline w
 an internal mirror, or the public index. With a wheelhouse pip runs with --no-index, so it
 never touches the network. Reruns are skipped when nothing changed.
 """
-from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
+
+try:
+    AMP = Path(__file__).resolve().parent
+except NameError:  # Workbench runs job and application scripts in an interactive kernel: there is no __file__
+    AMP = Path(os.environ.get("CDSW_PROJECT_DIR") or os.getcwd()) / "amp"
+if str(AMP) not in sys.path:
+    sys.path.insert(0, str(AMP))
 from _common import BACKEND, fail, run
 from _install_source import _project, detect, lock_fingerprint, validate_wheelhouse
 

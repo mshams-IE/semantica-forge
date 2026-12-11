@@ -6,15 +6,20 @@ Runs amp/setup.py (steps 0 → 1 → 2, each idempotent) and then creates or res
 'Semantic Forge' application through the Workbench API (cmlapi). If the API is not available
 or the call is refused, it prints the exact settings to create the application by hand.
 """
-from __future__ import annotations
 
-import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
-AMP = Path(__file__).resolve().parent
+try:
+    AMP = Path(__file__).resolve().parent
+except NameError:  # Workbench runs job and application scripts in an interactive kernel: there is no __file__
+    AMP = Path(os.environ.get("CDSW_PROJECT_DIR") or os.getcwd()) / "amp"
+if str(AMP) not in sys.path:
+    sys.path.insert(0, str(AMP))
+import json
+import subprocess
+
 APP = {"name": "Semantic Forge", "subdomain": "semantic-forge", "script": "amp/launch_app.py", "kernel": "python3",
        "cpu": 2, "memory": 8}
 

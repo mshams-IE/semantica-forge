@@ -18,3 +18,8 @@
 `GET /api/me` returns the user name, roles and the authentication method the application
 resolved. Use it once after enabling `proxy_header` to confirm the header your Workbench
 version or gateway sends.
+
+## `NameError: name '__file__' is not defined` in an AMP job
+
+Workbench runs job and application scripts in an interactive kernel, where `__file__` does not exist. The AMP scripts handle this
+from commit `b660225`'s successor onwards. If you see this error, pull the latest `main` and re-import the AMP.

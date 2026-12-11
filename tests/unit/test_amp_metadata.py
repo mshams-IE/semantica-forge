@@ -37,3 +37,20 @@ def test_setup_is_one_job_and_env_is_bootstrap_only():
     setup = (ROOT / "amp" / "setup.py").read_text()
     for step in ("0_check_runtime.py", "1_install_dependencies.py", "2_initialize.py"):
         assert step in setup and (ROOT / "amp" / step).is_file()
+
+
+def test_entry_scripts_run_without_dunder_file():
+    """Workbench runs job and application scripts in an interactive kernel, where __file__ is undefined."""
+    import ast
+    meta = yaml.safe_load((ROOT / ".project-metadata.yaml").read_text())
+    entries = {t["script"] for t in meta["tasks"] if "script" in t} | {"amp/setup_all.py", "amp/0_check_runtime.py",
+                                                                        "amp/1_install_dependencies.py", "amp/2_initialize.py"}
+    for script in entries:
+        tree = ast.parse((ROOT / script).read_text())
+        guarded = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Try) and any(isinstance(h.type, ast.Name) and h.type.id == "NameError" for h in node.handlers):
+                guarded |= {id(n) for b in node.body for n in ast.walk(b)}
+        bare = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "__file__" and id(n) not in guarded]
+        assert not bare, f"{script} uses __file__ unguarded at lines {bare}"
+        assert "from __future__" not in (ROOT / script).read_text(), script

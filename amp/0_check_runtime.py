@@ -4,10 +4,18 @@ Air-gapped projects need no settings: a wheelhouse shipped in the project (the a
 release) is found, its checksums and Python compatibility are verified here, and step 1
 installs from it with no network access.
 """
-from __future__ import annotations
 
-import shutil
+import os
 import sys
+from pathlib import Path
+
+try:
+    AMP = Path(__file__).resolve().parent
+except NameError:  # Workbench runs job and application scripts in an interactive kernel: there is no __file__
+    AMP = Path(os.environ.get("CDSW_PROJECT_DIR") or os.getcwd()) / "amp"
+if str(AMP) not in sys.path:
+    sys.path.insert(0, str(AMP))
+import shutil
 
 from _common import ROOT, fail
 from _install_source import detect, validate_wheelhouse

@@ -1,10 +1,15 @@
 """AMP application entry point: one process on the Workbench application port."""
-from __future__ import annotations
 
 import os
 import sys
 from pathlib import Path
 
+try:
+    AMP = Path(__file__).resolve().parent
+except NameError:  # Workbench runs job and application scripts in an interactive kernel: there is no __file__
+    AMP = Path(os.environ.get("CDSW_PROJECT_DIR") or os.getcwd()) / "amp"
+if str(AMP) not in sys.path:
+    sys.path.insert(0, str(AMP))
 from _common import project_defaults
 
 project_defaults()
