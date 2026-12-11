@@ -22,4 +22,4 @@ mkdir -p "$OUT"
 "$PY" -m pip wheel --wheel-dir "$OUT" --no-deps "$ROOT/backend"
 "$PY" -m pip download --dest "$OUT" --only-binary=:all: setuptools wheel
 ( cd "$OUT" && rm -f SHA256SUMS && sha256sum -- * > SHA256SUMS )
-echo "Wheelhouse ready in $OUT ($(ls "$OUT" | wc -l) files). Copy it into the project and set SF_PIP_FIND_LINKS to its path."
+echo "Wheelhouse ready in $OUT ($(ls "$OUT" | wc -l) files)."

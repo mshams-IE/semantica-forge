@@ -11,7 +11,7 @@ No Cloudera cluster, Atlas or inference endpoint was available.
 
 | Suite | File | Tests | Result |
 |---|---|---|---|
-| Unit: config precedence, secrets, Workbench detection, validation, AMP metadata | `tests/unit/*` | 9 | ✅ |
+| Unit: config precedence, secrets, Workbench detection, validation, AMP metadata | `test_config_service.py`, `test_amp_metadata.py` | 9 | ✅ |
 | Foundation: demo install, Ossie publish, Helios compile and run, refusals, restart persistence, diagnostics, connection map, telecom | `test_demo_and_helios.py` | 11 | ✅ |
 | Security: fail-closed start, proxy secret, roles and audited denials, no secrets in responses or logs, headers, input validation | `test_security.py` | 8 | ✅ |
 | Discovery and review | `test_discovery_review.py` | 5 | ✅ |
@@ -21,7 +21,8 @@ No Cloudera cluster, Atlas or inference endpoint was available.
 | Ontology studio and document intelligence | `test_knowledge.py` | 8 | ✅ |
 | Governance: evaluations, drift, quality, traces, retention, backup and offline restore | `test_governance.py` | 8 | ✅ |
 | Browser end to end: demo flow, Ask, agent center, ontology and documents, governance (no console errors) | `tests/e2e/test_ui.py` | 5 | ✅ |
-| **Total** | | **78** | **✅ 78 passed** |
+| Air-gap package source detection and wheelhouse validation | `tests/unit/test_install_source.py` | 7 | ✅ |
+| **Total** | | **85** | **✅ 85 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
@@ -160,3 +161,30 @@ Two defects were found and fixed:
 - `requirements.lock` had been compiled on Python 3.13. It pinned `Deprecated==3.0.1`, which needs Python 3.12 or later, so the AMP install
   step would have failed on the Python 3.11 runtime. The lock is now compiled for Python 3.11.
 - CLI JSON output was mixed with logs, because logs went to stdout. Logs now go to stderr.
+
+## Air-gap release
+
+`PYTHON=python3.11 offline/make_release.sh` produced:
+
+- `semantic-forge-0.1.0-airgap.tar.gz` and `.zip` (62 MB each);
+- `wheelhouse-0.1.0.zip`;
+- the `.sha256` file.
+
+The script refused to build from a dirty tree, and checked that the bundled wheelhouse covers every pinned package before writing the archive.
+
+Then, inside a Linux network namespace with **no network** (`curl https://pypi.org` fails), with fresh Python 3.11 environments and **no
+`SF_PIP_FIND_LINKS` or other settings**:
+
+| Check | Result |
+|---|---|
+| Transfer checksums (`sha256sum -c *.sha256`) and every file in the release (`SHA256SUMS.release`) | ✅ |
+| Path A, release as the project: step 0 found and verified `wheelhouse/`; steps 1 and 2 installed and initialized; `launch_app.py` answered `/api/ready` with `ready` | ✅ |
+| Rerunning step 1 skips the install (`already installed … dependencies unchanged`) | ✅ |
+| A corrupted wheel stopped in step 0: `duckdb-… does not match its checksum` | ✅ |
+| A missing wheel stopped in step 0: `sqlglot==30.40.0 is not in the wheelhouse` | ✅ |
+| A Python 3.12 runtime with the 3.11 wheelhouse stopped with `… is there but not for this runtime (Python 3.12, linux)` | ✅ |
+| Path C, code without packages: step 0 reports `no package source`; after uploading `wheelhouse-0.1.0.zip` to the root, it is extracted and verified | ✅ |
+| Path B, `python amp/setup_all.py`: runs steps 0 → 2, then (outside Workbench) prints the manual application settings | ✅ steps · 🧪 cmlapi creation |
+
+One defect was found and fixed: the "unchanged dependencies" fingerprint included `backend/build/`, which pip creates, so reruns reinstalled.
+The `air-gap release` GitHub workflow is written but has not run (🧪).

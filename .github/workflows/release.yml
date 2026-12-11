@@ -1,0 +1,23 @@
+# Builds the air-gap release archive (project + prebuilt UI + Python 3.11 wheelhouse) for a tag
+# and attaches it to the GitHub release, so the connected side only downloads one file.
+name: air-gap release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  airgap:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get install -y zip
+      - run: PYTHON=python offline/make_release.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: semantic-forge-airgap, path: dist/*, retention-days: 30 }
+      - if: startsWith(github.ref, 'refs/tags/')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Semantic Forge $GITHUB_REF_NAME" --notes "Air-gap install: download semantic-forge-*-airgap.tar.gz and follow docs/airgapped.md." || gh release upload "$GITHUB_REF_NAME" dist/* --clobber

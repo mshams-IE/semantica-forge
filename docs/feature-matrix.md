@@ -75,4 +75,5 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Data quality: product contract rules (not null, unique, row count, valid values) run as the caller | ✅ |
 | | Query traces, approval trail with CSV export, semantic coverage, trust gauges | ✅ |
 | | Backup (verified zip) and offline restore CLI; retention of audit, traces and checks | ✅ SQLite · PostgreSQL app DB needs `pg_dump` |
-| | Offline wheelhouse install | ✅ verified on Python 3.11 with no network · 🧪 real air-gapped Workbench |
+| | Air-gap release: one archive (project, UI, Python 3.11 wheelhouse, manifest, checksums), auto-detected and pre-verified by the AMP, no settings | ✅ all AMP steps verified with no network on Python 3.11 · 🧪 real air-gapped Workbench, internal Git import |
+| | Upload path: `amp/setup_all.py` runs the AMP steps and creates the application through cmlapi | ✅ steps · 🧪 cmlapi call (manual fallback printed) |

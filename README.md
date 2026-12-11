@@ -52,7 +52,9 @@ semantic-forge serve                        # http://127.0.0.1:8100
 3. For production, switch to enterprise mode: `SF_MODE=enterprise`, a verified `SF_AUTH_MODE`,
    `SF_SECRET_KEY` and `SF_ADMIN_USERS`. See the [deployment guide](docs/deployment.md).
 
-For air-gapped clusters, see [offline installation](docs/deployment.md#air-gapped-installation).
+**Air-gapped clusters:** `PYTHON=python3.11 offline/make_release.sh` builds one archive with the project and every package.
+Import it as an AMP from an internal Git server, or upload it and run `python amp/setup_all.py`. No settings are needed, and the AMP verifies
+the packages before installing. See [docs/airgapped.md](docs/airgapped.md).
 
 Operations: `semantic-forge backup` writes a verified zip; `semantic-forge restore <zip> [--force]` restores it with the app stopped.
 
@@ -64,7 +66,7 @@ amp/                     idempotent AMP task scripts and the application launche
 backend/semantic_forge/  FastAPI app, Helios adapter, config center, security, jobs, demo packs
 backend/semantic_forge/static/   prebuilt UI (committed: Workbench runtimes have no Node.js)
 frontend/                React + TypeScript source of the UI
-offline/                 wheelhouse build and offline install scripts
+offline/                 air-gap release builder (make_release.sh), wheelhouse build, manual offline install
 tests/                   unit, integration, security and browser end-to-end tests
 docs/                    architecture, deployment, admin, user, security, troubleshooting, test report
 ```
@@ -72,7 +74,8 @@ docs/                    architecture, deployment, admin, user, security, troubl
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Deployment and air-gapped installation](docs/deployment.md)
+- [Deployment](docs/deployment.md)
+- [Air-gapped installation](docs/airgapped.md)
 - [Configuration and environment variables](docs/configuration.md)
 - [Administration guide](docs/admin-guide.md)
 - [User guide](docs/user-guide.md)

@@ -49,21 +49,9 @@ for single-instance deployments only.
 
 ## Air-gapped installation
 
-On a Linux x86_64 machine with internet access and **Python 3.11** (the Workbench runtime):
-
-```sh
-PYTHON=python3.11 offline/build_wheelhouse.sh wheelhouse
-```
-
-The script uses `pip wheel`, so the few source-only dependencies (for example `pure-sasl`) are built into wheels. It then writes `SHA256SUMS`.
-Copy `wheelhouse/` into the project, set `SF_PIP_FIND_LINKS=/home/cdsw/wheelhouse`, and run the AMP. Step 1 then installs
-with `--no-index`. The UI is prebuilt and its fonts are bundled. Nothing is downloaded at start-up. Configure an internal
-inference endpoint, and add your enterprise CA bundle under **TLS and trust**. To verify the checksums and install by hand, run
-`offline/install_offline.sh wheelhouse`.
-
-Verified here: a wheelhouse built on Python 3.11 was installed into a fresh Python 3.11 environment inside a network namespace
-with no network. The demo was installed, the server started, `/api/ready` was ready, a governed question was answered, and the
-UI was served with no external hosts. This has not been run on a real air-gapped Workbench yet.
+See **[Air-gapped installation](airgapped.md)**. In short: run `PYTHON=python3.11 offline/make_release.sh` on a connected machine,
+or download the release archive that the `air-gap release` workflow attaches to a GitHub tag. Transfer the one archive, and import it as an
+AMP from your internal Git server or upload it. The AMP finds the bundled packages, verifies them and installs with no network and no settings.
 
 ## Backup and restore
 

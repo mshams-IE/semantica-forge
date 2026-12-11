@@ -46,7 +46,7 @@ environment_variables:
     description: "true runs every query as the signed-in user (doAs, verified with EFFECTIVE_USER())."
   SF_PIP_FIND_LINKS:
     default: ""
-    description: "Air-gapped installs: a directory of wheels to install from instead of an index."
+    description: "Optional. Air-gapped installs need nothing here: a wheelhouse/ folder or wheelhouse*.zip in the project is found automatically. Set this only to use wheels from elsewhere (folder or .zip/.tar.gz path)."
 
 runtimes:
   - editor: JupyterLab
@@ -65,7 +65,7 @@ tasks:
 
   - type: run_job
     entity_label: sf-check-runtime
-    short_summary: Checking Python version, disk space and network or wheelhouse access.
+    short_summary: Checking Python, disk space and the package source (bundled wheelhouse, internal mirror or index).
 
   - type: create_job
     name: 1 — Install dependencies

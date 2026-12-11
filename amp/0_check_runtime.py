@@ -1,22 +1,39 @@
-"""AMP step 0: validate the Workbench runtime and prerequisites."""
+"""AMP step 0: validate the Workbench runtime and find a package source.
+
+Air-gapped projects need no settings: a wheelhouse shipped in the project (the air-gap
+release) is found, its checksums and Python compatibility are verified here, and step 1
+installs from it with no network access.
+"""
 from __future__ import annotations
 
-import os
 import shutil
 import sys
 
 from _common import ROOT, fail
+from _install_source import detect, validate_wheelhouse
 
-if sys.version_info < (3, 11):
-    fail(f"Python 3.11 or newer is required; this runtime has {sys.version.split()[0]}. Choose a Python 3.11+ runtime.")
+print(f"Semantic Forge AMP — runtime check (Python {sys.version.split()[0]}, {sys.platform})", flush=True)
+if sys.version_info[:2] != (3, 11):
+    if sys.version_info < (3, 11):
+        fail(f"Python 3.11 is required; this runtime has {sys.version.split()[0]}. Choose the 'Python 3.11 JupyterLab Standard' runtime.")
+    print(f"warning: tested on Python 3.11; this runtime has {sys.version.split()[0]}. An offline wheelhouse built for 3.11 will not install here.")
 free_gb = shutil.disk_usage(ROOT).free / 1e9
 if free_gb < 2:
     fail(f"at least 2 GB of free project disk space is needed; {free_gb:.1f} GB available")
-static = ROOT / "backend" / "semantic_forge" / "static" / "index.html"
-if not static.exists():
-    fail("the prebuilt user interface is missing (backend/semantic_forge/static). Build it with `npm ci && npm run build` in frontend/ and commit it.")
-links = os.environ.get("SF_PIP_FIND_LINKS")
-if links and not os.path.isdir(links):
-    fail(f"SF_PIP_FIND_LINKS points to {links}, which is not a directory")
-print(f"runtime ok: Python {sys.version.split()[0]}, {free_gb:.1f} GB free, UI present, "
-      f"{'offline wheelhouse ' + links if links else 'package index install'}")
+if not (ROOT / "backend" / "semantic_forge" / "static" / "index.html").exists():
+    fail("the prebuilt user interface is missing (backend/semantic_forge/static). Use the release archive or rebuild it with `npm ci && npm run build` in frontend/.")
+
+src = detect()
+print(f"package source: {src.describe()}", flush=True)
+if src.kind == "none":
+    fail("no way to install Python packages.\n  " + "\n  ".join(src.notes) + "\n\nFix one of these, then rerun this job:\n"
+         "  • Air-gapped: build the release on a connected machine with offline/make_release.sh and use that archive for this\n"
+         "    project, or upload its wheelhouse-*.zip into the project root (no settings needed).\n"
+         "  • Internal mirror: set PIP_INDEX_URL (and PIP_TRUSTED_HOST if needed) in the project's environment variables.")
+if src.kind == "wheelhouse":
+    problems = validate_wheelhouse(src.where)
+    if problems:
+        fail("the offline wheelhouse cannot install this version:\n  - " + "\n  - ".join(problems[:20])
+             + ("\n  …" if len(problems) > 20 else ""))
+    print("wheelhouse verified: checksums match and every pinned package has a wheel for this runtime", flush=True)
+print(f"runtime ok: {free_gb:.1f} GB free, user interface present", flush=True)
