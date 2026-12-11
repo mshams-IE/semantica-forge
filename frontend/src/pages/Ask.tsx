@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, BookOpen, Database, Fingerprint, GitBranch, Lock, MessagesSquare, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { Ban, BookOpen, Database, FileText, Fingerprint, GitBranch, Lock, MessagesSquare, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { api, type AskResult, type CatalogEntry, type ModelSummary, type TraceSummary } from "../lib/api";
 import { CodeView } from "../components/CodeView";
 import { ResultChart } from "../components/Chart";
@@ -63,6 +63,8 @@ function Answer({ r }: { r: AskResult }) {
           <div style={{ fontSize: 13 }}>Ran as <b>{ev.identity.user}</b> ({ev.identity.mode})</div><div className="faint" style={{ fontSize: 12 }}>{ev.identity.note}</div>
           <div style={{ fontSize: 13, marginTop: 6 }}>Model <b>{ev.model}</b> @ <span className="mono">{ev.revision?.slice(0, 12)}</span>{ev.pinned ? " (pinned by the product)" : " (active)"}</div>
           {ev.assumptions.length > 0 && <div className="faint" style={{ fontSize: 12, marginTop: 6 }}>Assumptions: {ev.assumptions.join(" · ")}</div>}</div>
+        {ev.documents && ev.documents.length > 0 && <div><h4><FileText size={14} aria-hidden /> Related documents</h4>
+          {ev.documents.map((d) => <div key={d.id} style={{ fontSize: 13, marginBottom: 4 }}><b>{d.title}</b> <span className="faint">mentions {d.mentions.join(", ")}</span></div>)}</div>}
       </div>
       <Pipeline steps={r.steps} />
       <button className="btn sm ghost" onClick={() => setSqlOpen((o) => !o)} aria-expanded={sqlOpen}>{sqlOpen ? "Hide" : "Show"} the SQL Helios compiled</button>

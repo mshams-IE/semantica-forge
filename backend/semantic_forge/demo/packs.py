@@ -130,3 +130,25 @@ def restore(*, demo_dir: Path, runtime, config) -> list[str]:
             runtime.demo_connections.add(pack.connection)
             restored.append(pack_id)
     return restored
+
+
+def install_extras(svc, pack_id: str, actor: str) -> dict:  # noqa: ANN001
+    """Ontology and documents that ship with a pack. Idempotent; never overrides an admin's choice."""
+    from semantic_forge.db import ConfigEntry, utcnow
+    from semantic_forge.services.documents import DocumentService
+    from semantic_forge.services.ontology import OntologyService
+    out: dict = {}
+    if pack_id == "refinery":
+        from semantic_forge.demo.refinery import documents, ontology
+        out["ontology_version"] = OntologyService(svc).seed(actor, "refinery", ontology.EXTENSION, ontology.MAPPING)
+        out["documents"] = DocumentService(svc).index().upsert(documents.build(warehouse_path(svc.app.demo_dir, pack_id)))
+        with svc.db.session() as s:
+            if s.get(ConfigEntry, "app.documents.adapter") is None:
+                s.add(ConfigEntry(key="app.documents.adapter", value="builtin", updated_by=actor, updated_at=utcnow()))
+    return out
+
+
+def install_all(svc, pack_id: str, actor: str, rebuild: bool = False) -> dict:  # noqa: ANN001
+    out = install(pack_id, demo_dir=svc.app.demo_dir, runtime=svc.helios, config=svc.config, actor=actor, rebuild=rebuild)
+    out["extras"] = install_extras(svc, pack_id, actor)
+    return out

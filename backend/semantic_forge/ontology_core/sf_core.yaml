@@ -1,0 +1,50 @@
+id: https://w3id.org/semantic-forge/ontology/core
+name: sf_core
+title: Semantic Forge core ontology
+description: >-
+  Minimal upper ontology shipped with Semantic Forge. Its branch names follow the kinds the
+  Helios ontology parser recognises (EnterpriseEntity, Event, InformationAsset, SemanticConcept,
+  Relationship), so domain extensions parse with Helios and classify correctly. It is not the
+  Helios project's own core ontology.
+version: 1.0.0
+license: Apache-2.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  sfc: https://w3id.org/semantic-forge/ontology/core/
+default_prefix: sfc
+default_range: string
+imports:
+  - linkml:types
+classes:
+  Thing:
+    abstract: true
+    description: Anything the enterprise names and keeps data about.
+    attributes:
+      id:
+        identifier: true
+        description: The stable identifier in the system of record.
+      name:
+        description: Human-readable name.
+  EnterpriseEntity:
+    is_a: Thing
+    abstract: true
+    description: A durable real-world thing the business operates, owns or serves.
+  Event:
+    is_a: Thing
+    abstract: true
+    description: Something that happens at a point or over a period in time.
+    attributes:
+      occurred_at:
+        range: datetime
+  InformationAsset:
+    is_a: Thing
+    abstract: true
+    description: A document, signal or record that carries information about other things.
+  SemanticConcept:
+    is_a: Thing
+    abstract: true
+    description: A business concept, classification or rule.
+  Relationship:
+    is_a: Thing
+    abstract: true
+    description: A typed link between two things.

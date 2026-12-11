@@ -138,8 +138,7 @@ def install_pack(pack_id: str, rebuild: bool = False, ident: Identity = Depends(
 
     def run(ctx, params):
         ctx.progress("build", 0.1, f"Generating synthetic data for {pack_id}")
-        out = packs.install(pack_id, demo_dir=svc.app.demo_dir, runtime=svc.helios, config=svc.config,
-                            actor=ident.username, rebuild=params.get("rebuild", False))
+        out = packs.install_all(svc, pack_id, ident.username, rebuild=params.get("rebuild", False))
         ctx.progress("publish", 0.9, f"Published curated model {out['model']} revision {out['revision']}")
         svc.audit.record(ident.username, "demo.install", target=pack_id, details={"revision": out["revision"]})
         return out

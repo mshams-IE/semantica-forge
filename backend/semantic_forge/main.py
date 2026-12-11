@@ -63,12 +63,13 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
                      (time.monotonic() - t0) * 1000)
         return response
 
-    from semantic_forge.api import admin, agents, ask, catalog, discovery, mcp, sources, system
+    from semantic_forge.api import admin, agents, ask, catalog, discovery, knowledge, mcp, sources, system
     app.include_router(system.router)
     app.include_router(discovery.router)
     app.include_router(catalog.router)
     app.include_router(ask.router)
     app.include_router(agents.router)
+    app.include_router(knowledge.router)
     app.include_router(mcp.router)
     app.include_router(admin.router)
     app.include_router(sources.router)

@@ -83,3 +83,21 @@ Open **Agents and MCP**.
 5. **Monitoring.** Watch live agent traffic through the gateway, calls by tool, denials and rejected authentications.
 
 The agent always acts as you. Revoke a token at any time. Agents using it are refused from the next call.
+
+## Ontology studio
+
+- **Ontology map:** classes around the core, coloured by kind. A halo means the class is mapped to data. Select a class to see its attributes, links and mapping.
+- **Taxonomy:** the class tree.
+- **Mappings:** class → semantic-model dataset → physical table, plus relationships and glossary concepts.
+- **Versions:** compare versions, publish a draft (reviewer; the author may not publish when separation of duties is on), and import a LinkML extension.
+- **AI assistant:** pick a published model to get class proposals for the datasets and joins it does not map yet. Edit names, accept, and a draft is created.
+- **Knowledge graph:** the instance graph is a Helios roadmap item and is not simulated here.
+
+## Document intelligence
+
+Search documents in business words. You only see documents your role may read. Identifiers in the text appear as chips:
+
+- **green** means verified against warehouse data you can see, and shows which ontology class it belongs to;
+- **amber** means it looks like an identifier but no matching record is visible to you (for example decommissioned equipment).
+
+**Linked records** draws documents against the records they mention. Ask answers list related documents when answer values appear in them.

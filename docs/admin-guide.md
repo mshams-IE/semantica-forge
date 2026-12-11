@@ -55,3 +55,10 @@ Under **Admin → Governance**:
 - `policy.mcp.rate_per_minute` limits calls per token.
 
 Admins can list everyone's tokens (`GET /api/agents/tokens?everyone=true`) and revoke any of them from the Tokens tab.
+
+## Document intelligence
+
+Under **Admin → Document intelligence**, choose `builtin` (local full-text index; installing the Refinery demo pack fills it and turns it on) or
+`http` (your enterprise search endpoint: `POST {query, user, limit}` → `{results: [{id, title, snippet, url, acl}]}`, bearer token stored
+encrypted). Modelers can add text documents to the built-in index with `POST /api/documents` (id, title, body, acl roles).
+Identifier verification uses the **published** ontology mappings. Publish one first, or turn verification off.

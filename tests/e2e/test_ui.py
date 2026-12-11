@@ -86,7 +86,7 @@ def test_demo_flow_and_pages(server):
         page.goto(server + "/registry")
         page.get_by_text("valid Ossie").wait_for()
         assert page.locator(".tl-item.active").count() == 1
-        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/ontology", "Ontology studio"), ("/products", "Governed data products")]:
+        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/ontology", "Business meaning, versioned"), ("/governance", "Governance and trust"), ("/products", "Governed data products")]:
             page.goto(server + path)
             page.get_by_role("heading", name=heading).wait_for()
         page.goto(server + "/admin")
@@ -168,5 +168,42 @@ def test_agent_center_token_tester_and_monitoring(server):
         page.get_by_role("button", name="Revoke").first.click()
         page.get_by_role("button", name="Revoke now").click()
         page.get_by_text("revoked", exact=True).first.wait_for()
+        assert not errors, errors
+        b.close()
+
+
+def test_ontology_studio_and_documents(server):
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        page = b.new_page(viewport={"width": 1440, "height": 1000})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/sources")
+        page.get_by_role("button", name="Install demo pack").first.click()
+        page.get_by_text("Installed").first.wait_for(timeout=60000)
+        page.goto(server + "/ontology")
+        page.locator(".orbit-node").first.wait_for(timeout=60000)
+        page.get_by_role("button", name="MaintenanceWorkOrder, event", exact=False).press("Enter")
+        page.get_by_text("Mapped to").first.wait_for()
+        if os.environ.get("E2E_SHOTS_DIR"):
+            page.wait_for_timeout(600)
+            page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "ontology.png"), full_page=True)
+        page.get_by_role("tab", name="Mappings").click()
+        page.locator(".mf-row").first.wait_for()
+        if os.environ.get("E2E_SHOTS_DIR"):
+            page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "mappings.png"), full_page=True)
+        page.get_by_role("tab", name="Taxonomy").click()
+        page.get_by_role("button", name="Pump").click()
+        page.get_by_role("tab", name="Knowledge graph").click()
+        page.get_by_text("does not include it").wait_for()
+        page.goto(server + "/documents")
+        page.get_by_role("button", name="bearing temperature inspection").click()
+        page.locator(".id-chip.ok").first.wait_for(timeout=30000)
+        page.locator(".link-graph").wait_for()
+        if os.environ.get("E2E_SHOTS_DIR"):
+            page.wait_for_timeout(400)
+            page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "documents.png"), full_page=True)
+        page.get_by_role("button", name="P-999Z spare").click()
+        page.locator(".id-chip.bad").first.wait_for()
         assert not errors, errors
         b.close()

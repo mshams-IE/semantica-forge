@@ -50,6 +50,15 @@ warehouse queries need Impala proxy delegation (`doAs`) for the token owner. Wit
 `EngineIdentityAuthorizer` refuses the query. It never falls back to the service identity. In JWT mode the agent's JWT is passed
 through as the caller token.
 
+## Ontology and documents
+
+- LinkML imports are limited to `linkml:types` and `sf_core`. Any other import is refused before parsing, so a schema cannot make the
+  parser fetch URLs or read local files.
+- Document results are filtered by role ACL before anything is returned. The HTTP adapter sends the verified user to the search endpoint so it can
+  enforce its own ACLs, uses an encrypted token, and drops non-http(s) links.
+- Identifier verification reads identifier columns through Helios's data policy as the signed-in user (`DataPolicy.can_access`
+  with the caller), never with a service identity. Values are cached per user for ten minutes.
+
 ## Planned controls (later phases)
 
 - Retention (phase 7): audit retention policy enforcement and backup or restore of artifacts.

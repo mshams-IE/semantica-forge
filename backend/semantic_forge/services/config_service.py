@@ -67,6 +67,7 @@ SECTIONS: list[dict[str, str]] = [
     {"id": "atlas", "label": "Apache Atlas", "description": "Business glossary, metadata and lineage. Optional: discovery degrades gracefully without it."},
     {"id": "storage", "label": "Registry and storage", "description": "Where Helios keeps its model registry and published Ossie artifacts."},
     {"id": "security", "label": "TLS and trust", "description": "Enterprise certificate authorities for outbound TLS."},
+    {"id": "documents", "label": "Document intelligence", "description": "Where document search comes from. Results are filtered by access control and identifiers are verified against the warehouse as the signed-in user."},
     {"id": "governance", "label": "Discovery and governance policies", "description": "Limits and approval rules Semantic Forge enforces."},
 ]
 
@@ -119,6 +120,12 @@ FIELDS: list[FieldSpec] = [
     FieldSpec("policy.review.separation_of_duties", "governance", "Publisher must differ from editor", "bool", default=False),
     FieldSpec("policy.query.row_limit", "governance", "Query row limit", "int", default=1000, minimum=1, maximum=100000),
     FieldSpec("policy.query.timeout_seconds", "governance", "Query timeout (s)", "int", default=120, minimum=5, maximum=3600),
+    FieldSpec("app.documents.adapter", "documents", "Document source", "enum", ("off", "builtin", "http"), default="off",
+              help="builtin: the local full-text index (demo packs and uploads). http: your enterprise search endpoint."),
+    FieldSpec("app.documents.http_url", "documents", "Search endpoint URL", "url", placeholder="https://search.example.com/api/semantic-forge/search",
+              help="POST {query, user, limit} → {results: [{id, title, snippet, url, acl}]}. The verified user is sent so the endpoint can enforce its own ACLs."),
+    FieldSpec("app.documents.http_token", "documents", "Search endpoint token", "secret", help="Stored encrypted; never returned to the browser."),
+    FieldSpec("app.documents.verify_identifiers", "documents", "Verify identifiers against the warehouse", "bool", default=True),
     FieldSpec("policy.mcp.enabled", "governance", "Agent (MCP) endpoint enabled", "bool", default=True),
     FieldSpec("policy.mcp.token_max_days", "governance", "Agent token maximum lifetime (days)", "int", default=90, minimum=1, maximum=365),
     FieldSpec("policy.mcp.rate_per_minute", "governance", "Agent calls per token per minute", "int", default=120, minimum=1, maximum=10000),

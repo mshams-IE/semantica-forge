@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "install-demo":
         from semantic_forge.demo import packs
         svc = Services.build(s)
-        out = packs.install(args.pack, demo_dir=s.demo_dir, runtime=svc.helios, config=svc.config, actor="setup", rebuild=args.rebuild)
+        out = packs.install_all(svc, args.pack, "setup", rebuild=args.rebuild)
         svc.audit.record("setup", "demo.install", target=args.pack, details={"revision": out["revision"]})
         print(json.dumps(out, indent=2))
         return 0

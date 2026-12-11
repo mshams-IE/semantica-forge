@@ -250,3 +250,22 @@ class ApiToken(Base):
     use_count: Mapped[int] = mapped_column(Integer, default=0)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class OntologyVersion(Base):
+    """One immutable version of a LinkML domain extension plus its Helios source mapping."""
+    __tablename__ = "ontology_versions"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    ontology: Mapped[str] = mapped_column(String(120), index=True)
+    version: Mapped[str] = mapped_column(String(40))
+    model_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    schema_yaml: Mapped[str] = mapped_column(Text)
+    mapping_yaml: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="draft")      # draft | published | retired
+    source: Mapped[str] = mapped_column(String(40), default="editor")     # pack | import | assistant | editor
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    published_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

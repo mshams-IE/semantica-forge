@@ -35,7 +35,7 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Search, evidence filter, suggested/rejected toggle, neighbourhood focus, minimap | ✅ |
 | | Lasso or Shift-select tables → new discovery scoped to them | ✅ |
 | | Select tables in a published model → new data product | ✅ |
-| | Business and ontology relationship layers | 🗓️ phase 6 |
+| | Business and ontology relationship layers | ✅ ontology relationships map semantic-model joins (Ontology studio → Mappings) |
 | 5 Review studio | Evidence, rationale, risks, explicit-approval rules, alternatives, history with reviewer and time | ✅ |
 | | Accept, reject, edit, clear, notes, bulk-accept low-risk above a threshold | ✅ |
 | | Regenerate a dataset with the reviewer's business context | ✅ (test double) · 🧪 real LLM |
@@ -61,6 +61,13 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Agent integration center: connect snippets (Claude Code, Cursor/VS Code, Python SDK, HTTP), tool catalog, tester, live monitoring | ✅ |
 | | Remote agents reaching the app through the Workbench application proxy | 🧪 depends on how your Workbench authenticates programmatic application access |
 | | `show_trace`, `list_traces` | ⬆️ on Helios `main`, not in 0.3.0 |
-| 6 Ontology studio | LinkML extension with roadmap labels | 🗓️ phase 6 · ⬆️ operational ontology not yet in Helios |
-| 10 Document intelligence | Search adapter, identifier-based matching | 🗓️ phase 6 (optional) |
+| 6 Ontology studio | Versioned LinkML extensions on a shipped core, parsed by Helios's own ontology parser; content-hashed graph | ✅ |
+| | Helios source mappings (class ↔ dataset, identifiers, relationships, glossary concepts), validated with Helios `mapping_problems` | ✅ |
+| | Ontology map, taxonomy tree, mapping flow, version diff, reviewer publish with separation of duties, import with safe imports only | ✅ |
+| | AI assistant: structural proposals for unmapped datasets and joins, optional LLM naming (validated), accepted into a draft | ✅ (LLM path with a test double) |
+| | Instance knowledge graph (Helios graph gateway) | ⬆️ not in Helios 0.3.0 — shown as roadmap, nothing simulated |
+| 10 Document intelligence | Built-in SQLite FTS5 index (demo corpus and uploads) or an enterprise search endpoint (HTTP) | ✅ built-in · 🧪 HTTP adapter tested against a mock endpoint only |
+| | Role-based document ACL; restricted results are left out | ✅ |
+| | Identifier matching (equipment numbers, tags, functional locations, manufacturer + model) verified against the warehouse as the caller through the ontology mapping | ✅ demo engine |
+| | Related documents in Ask answers; `search_documents` MCP tool | ✅ |
 | 12 Governance & trust | Validation, drift, eval comparison, retention, backup | 🗓️ phase 7 |

@@ -33,5 +33,5 @@ semantic-forge = "semantic_forge.cli:main"
 include = ["semantic_forge*"]
 
 [tool.setuptools.package-data]
-semantic_forge = ["migrations/*.mako", "migrations/versions/*.py", "static/**/*"]
+semantic_forge = ["migrations/*.mako", "migrations/versions/*.py", "static/**/*", "schemas/*", "ontology_core/*.yaml"]
 

@@ -205,6 +205,7 @@ class AskService:
             result.update(columns=columns, rows=rows[:limit], combined=len(parts) > 1,
                           sql=[p["sql"] for p in parts], chart=self._chart(columns, rows, dims, info))
             result["evidence"] = self._evidence(info, plan, parts, model, pinned, ident)
+            result["evidence"]["documents"] = self._documents(ident, info, dims, rows, model)
             # 6. explain
             s = time.monotonic()
             result["answer"] = self._explain(llm, question, plan, columns, rows, info)
@@ -307,6 +308,29 @@ class AskService:
         time_fields = {f["name"] for d in info.get("datasets", []) for f in d.get("fields", []) if f.get("role") == "time"}
         kind = "line" if dims[0] in time_fields else "bar"
         return {"type": kind, "x": dims[0], "series": metrics[:3], "stack_by": dims[1] if len(dims) > 1 else None}
+
+    def _documents(self, ident: Identity, info: dict, dims: list[str], rows: list[dict], model: str) -> list[dict]:
+        """Documents that mention identifier values in the answer (identifier = a field with the
+        identifier role, or a display/alias column of the active ontology mapping)."""
+        from semantic_forge.services.documents import DocumentService
+        ds = DocumentService(self.svc)
+        if not ds.enabled() or not dims or not rows:
+            return []
+        id_fields = {f["name"] for d in info.get("datasets", []) for f in d.get("fields", []) if f.get("role") == "identifier"}
+        try:
+            from semantic_forge.services.ontology import OntologyService
+            import yaml as _yaml
+            act = OntologyService(self.svc).active(model_id=model)
+            for e in (_yaml.safe_load(act["mapping_yaml"]) or {}).get("entities", []) if act and act.get("mapping_yaml") else []:
+                ids = e.get("identifiers") or {}
+                id_fields |= set(ids.get("primary", [])) | set(ids.get("display", [])) | set(ids.get("aliases", []))
+        except Exception:  # noqa: BLE001, S110 - documents are an optional enrichment
+            log.debug("ontology identifiers unavailable for document links")
+        values = [str(r[d]) for d in dims if d in id_fields for r in rows[:10] if r.get(d) is not None]
+        try:
+            return ds.related(ident, list(dict.fromkeys(values)), limit=5)
+        except Exception:  # noqa: BLE001
+            return []
 
     def _evidence(self, info: dict, plan: dict, parts: list[dict], model: str, pinned: str | None, ident: Identity) -> dict:
         datasets = {d["name"]: d for d in info.get("datasets", [])}

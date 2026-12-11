@@ -32,6 +32,11 @@ _EXTRA: dict[str, dict[str, Any]] = {
         "description": "One published data product with its ODCS data contract (schema, quality checks, SLA, roles).",
         "input_schema": {"type": "object", "properties": {"product": {"type": "string"}}, "required": ["product"]},
         "effect": "read"},
+    "search_documents": {
+        "description": "Search enterprise documents you are allowed to read. Each result lists identifiers found in the text and "
+                       "whether they were verified against warehouse data you can see (equipment numbers, tags, model numbers).",
+        "input_schema": {"type": "object", "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["query"]},
+        "effect": "read"},
     "ask_question": {
         "description": "Answer a business question from approved semantics only: plans approved metrics and dimensions, "
                        "compiles with Helios, runs as you, and returns rows, the answer, the SQL and evidence. Refuses "
@@ -141,6 +146,12 @@ class McpService:
             except ProductError as exc:
                 return {"error": "not_found", "message": str(exc)}
             return {"product": entry, "contract": full.get("contract")}
+        if name == "search_documents":
+            from semantic_forge.services.documents import DocumentError, DocumentService
+            try:
+                return DocumentService(self.svc).search(ident, str(args.get("query", "")), min(int(args.get("limit") or 10), 25))
+            except DocumentError as exc:
+                return {"error": "unavailable", "message": str(exc)}
         if name == "ask_question":
             if args.get("product") and models:
                 entry = next((p for p in ProductService(self.svc).catalog() if p["id"] == args["product"]), None)

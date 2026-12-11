@@ -135,7 +135,8 @@ export interface AskResult {
   product?: { id: string; name: string; version: number }; answer?: string; columns?: string[]; rows?: Record<string, unknown>[]; combined?: boolean; sql?: string[];
   chart?: { type: "bar" | "line"; x: string; series: string[]; stack_by: string | null } | null;
   evidence?: { definitions: { name: string; description: string; expression: string; dataset: string }[]; tables: string[]; join_path: string[][]; facts: string[];
-    model: string; revision: string | null; pinned: boolean; identity: { user: string; mode: string; note: string }; assumptions: string[] };
+    model: string; revision: string | null; pinned: boolean; identity: { user: string; mode: string; note: string }; assumptions: string[];
+    documents?: { id: string; title: string; doc_type: string | null; url: string | null; mentions: string[] }[] };
   steps: AskStep[]; duration_ms: number; trace_id: string;
 }
 export interface TraceSummary { id: string; actor: string; channel: string; question: string; model: string | null; status: string; planner: string; rows: number; ms: number; at: string; }
@@ -146,3 +147,21 @@ export interface AgentToken { id: string; name: string; owner: string; hint: str
 export interface AgentTool { name: string; description: string; input_schema: { properties?: Record<string, { type?: string; description?: string }>; required?: string[] };
   effect: "read" | "query"; source: "helios" | "semantic-forge"; enabled: boolean; }
 export interface AuditItem { id: number; at: string; actor: string; action: string; target: string | null; outcome: string; details: Record<string, unknown>; }
+
+// ---------------------------------------------------------------- phase 6
+export interface OntoClass { name: string; layer: string; kind: string; abstract?: boolean; description?: string; parent: string | null;
+  attributes: { name: string; range: string; identifier: boolean; multivalued: boolean }[]; mapped_to: string | null; }
+export interface OntoMapping { class: string; dataset: string; table: string | null; primary: string[]; display: string[]; aliases: string[];
+  alias_templates: string[]; attributes: { attribute: string; columns: string[] }[]; }
+export interface OntoView { classes: OntoClass[]; links: { from: string; to: string; via: string }[]; enums: { name: string; values: string[] }[];
+  mappings: OntoMapping[]; relationships: { relationship: string; edge: string }[]; concepts: { term: string; class: string; element: string }[];
+  stats: { classes: number; attributes: number; enums: number; mapped: number; kinds: Record<string, number>; nodes: number; edges: number }; }
+export interface OntoVersion { id: string; ontology: string; version: string; model_id: string | null; status: "draft" | "published" | "retired";
+  source: string; notes: string; sha256: string; created_by: string; created_at: string; published_by: string | null; published_at: string | null;
+  schema_yaml?: string; mapping_yaml?: string | null; problems?: string[]; content_hash?: string; view?: OntoView; }
+export interface OntoProposal { id: string; class: string; parent: string; kind: string; dataset?: string; relationship?: string; description?: string;
+  primary?: string[]; display?: string[]; rationale: string; confidence: number; source: string; }
+export interface DocIdentifier { text: string; status: "verified" | "not_found"; class?: string; dataset?: string; column?: string; key?: string; note?: string; }
+export interface DocHit { id: string; title: string; doc_type: string; source: string; acl: string[] | null; updated: string; snippet: string;
+  score: number | null; url: string | null; identifiers: DocIdentifier[]; restricted: boolean; }
+export interface DocSearch { query: string; adapter: string; results: DocHit[]; verified_against: { class: string; dataset: string; status: string; values?: number; reason?: string }[]; ms: number; }

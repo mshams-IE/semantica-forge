@@ -22,6 +22,8 @@ import Products, { ProductDetail } from "./pages/Products";
 
 const Ask = lazy(() => import("./pages/Ask"));
 const Agents = lazy(() => import("./pages/Agents"));
+const Ontology = lazy(() => import("./pages/Ontology"));
+const Documents = lazy(() => import("./pages/Documents"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -35,7 +37,7 @@ const queryClient = new QueryClient({
 const BUILT: Record<string, React.ReactElement> = {
   "/": <Overview />, "/sources": <DataSources />, "/admin": <Admin />,
   "/discovery": <Discovery />, "/explorer": <Explorer />, "/review": <Review />,
-  "/products": <Products />, "/registry": <Registry />, "/ask": <Suspense fallback={null}><Ask /></Suspense>, "/agents": <Suspense fallback={null}><Agents /></Suspense>,
+  "/products": <Products />, "/registry": <Registry />, "/ask": <Suspense fallback={null}><Ask /></Suspense>, "/agents": <Suspense fallback={null}><Agents /></Suspense>, "/ontology": <Suspense fallback={null}><Ontology /></Suspense>, "/documents": <Suspense fallback={null}><Documents /></Suspense>,
 };
 
 createRoot(document.getElementById("root")!).render(

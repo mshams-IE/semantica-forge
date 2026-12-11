@@ -1,4 +1,4 @@
-# Test report — phases 1–5 (2026-12-11)
+# Test report — phases 1–6 (2026-12-11)
 
 Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
 Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
@@ -85,3 +85,27 @@ renders the chart, SQL and refusal without console errors. Answering with a live
 snippets, run the tester, open the catalog and monitoring, and revoke. No console errors.
 
 🧪 Not run here: agents connecting through a real Workbench application proxy, and Impala delegation for token owners.
+
+## Phase 6 — Ontology studio and document intelligence
+
+`tests/integration/test_knowledge.py` (8 tests):
+
+- **Ontology:**
+  - The pack ontology parses with Helios's parser: kinds and layers are classified and the content hash is present.
+  - The mapping validates cleanly, and reinstalling does not duplicate it.
+  - Mapping problems are reported, and a remote import is refused.
+  - New versions are bumped, diffed and published; the old version is retired.
+  - The assistant's structural proposals are refined by an LLM test double. Its invalid names and parents are rejected, and the applied draft validates.
+- **Documents:**
+  - Document search verifies equipment numbers, tags, functional locations and maker + model numbers against the warehouse.
+  - The decommissioned-equipment and nonexistent-tag traps come back as not found.
+  - Role ACLs hide restricted documents from consumers, and consumers cannot upload.
+  - Ask answers link documents that mention answer values.
+  - The HTTP adapter sends the verified user and the bearer token, drops `javascript:` links, and never returns the token.
+
+`tests/e2e/test_ui.py::test_ontology_studio_and_documents`: covers the ontology map, class selection, mappings, taxonomy, roadmap tab, document search with verified and unverified identifier chips, and the link graph. No console errors.
+
+🧪 Not run here:
+
+- a real enterprise search endpoint;
+- identifier verification on Impala.

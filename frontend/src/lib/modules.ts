@@ -15,7 +15,7 @@ export interface ModuleDef {
 }
 
 // Phases follow the delivery plan; a module appears as "planned" until its phase ships.
-export const CURRENT_PHASE = 5;
+export const CURRENT_PHASE = 6;
 
 export const MODULES: ModuleDef[] = [
   { path: "/", label: "Executive overview", icon: LayoutDashboard, group: "Overview", phase: 1,
@@ -29,7 +29,7 @@ export const MODULES: ModuleDef[] = [
   { path: "/review", label: "Review studio", icon: ShieldCheck, group: "Build", phase: 2,
     summary: "Evidence, rationale and risk for every proposal; accept, edit, reject, regenerate and publish through Helios." },
   { path: "/ontology", label: "Ontology studio", icon: GitBranch, group: "Build", phase: 6,
-    summary: "Taxonomy, ontology, semantic-model mappings — a Semantic Forge LinkML extension, with Helios's operational ontology shown as roadmap." },
+    summary: "Taxonomy, ontology, semantic-model mappings — a Semantic Forge LinkML extension, versioned LinkML parsed by Helios; the instance knowledge graph is roadmap." },
   { path: "/products", label: "Data product factory", icon: Boxes, group: "Deliver", phase: 3,
     summary: "Owned, versioned data products with ODCS v3 contracts, lifecycle states and a searchable catalog." },
   { path: "/registry", label: "Model registry", icon: Library, group: "Deliver", phase: 3,
