@@ -23,3 +23,8 @@ version or gateway sends.
 
 Workbench runs job and application scripts in an interactive kernel, where `__file__` does not exist. The AMP scripts handle this
 from commit `ab582f7` onwards. If you see this error, pull the latest `main` and re-import the AMP.
+
+## `RuntimeError: Runner.run() cannot be called from a running event loop` when the application starts
+
+Workbench starts applications inside an interactive kernel that already runs an asyncio event loop. From the commit after `51a573e`, `amp/launch_app.py` starts the web server as a child process, which keeps its own loop.
+Pull the latest `main`, then restart the application (Applications → Semantic Forge → Restart). The setup job does not need to run again.

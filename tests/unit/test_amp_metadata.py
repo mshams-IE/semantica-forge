@@ -54,3 +54,11 @@ def test_entry_scripts_run_without_dunder_file():
         bare = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "__file__" and id(n) not in guarded]
         assert not bare, f"{script} uses __file__ unguarded at lines {bare}"
         assert "from __future__" not in (ROOT / script).read_text(), script
+
+
+def test_launcher_runs_the_server_in_a_child_process():
+    """Workbench applications run inside a kernel with an asyncio loop already running: uvicorn
+    must not be started in that process (RuntimeError: Runner.run() cannot be called from a running event loop)."""
+    src = (ROOT / "amp" / "launch_app.py").read_text()
+    assert "subprocess.call" in src and '"semantic_forge.cli", "serve"' in src
+    assert "uvicorn" not in src and 'main(["serve"])' not in src

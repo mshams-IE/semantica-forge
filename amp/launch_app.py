@@ -41,6 +41,12 @@ def apply_ca_bundle() -> None:
 
 
 apply_ca_bundle()
-from semantic_forge.cli import main
+# Run the server in its own process. Workbench executes this script inside an interactive kernel
+# that already runs an asyncio event loop, so uvicorn cannot start its loop in this process.
+# The kernel cell blocks while the server runs, which keeps the application alive.
+import subprocess
 
-sys.exit(main(["serve"]))
+print(f"starting Semantic Forge on {os.environ['SF_HOST']}:{os.environ.get('SF_PORT', '8100')}", flush=True)
+code = subprocess.call([sys.executable, "-m", "semantic_forge.cli", "serve"], env=os.environ.copy())
+if code:
+    raise SystemExit(f"Semantic Forge exited with status {code}; see the log above")
