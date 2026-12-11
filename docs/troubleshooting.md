@@ -22,4 +22,4 @@ version or gateway sends.
 ## `NameError: name '__file__' is not defined` in an AMP job
 
 Workbench runs job and application scripts in an interactive kernel, where `__file__` does not exist. The AMP scripts handle this
-from commit `b660225`'s successor onwards. If you see this error, pull the latest `main` and re-import the AMP.
+from commit `ab582f7` onwards. If you see this error, pull the latest `main` and re-import the AMP.
