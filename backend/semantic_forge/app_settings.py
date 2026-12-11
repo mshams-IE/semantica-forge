@@ -28,7 +28,8 @@ class AuthMode(str, Enum):
 
 
 class AppSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="SF_", extra="ignore", frozen=True)
+    # env_ignore_empty: a variable left blank in Workbench (exported as "") means "use the default", not an invalid value
+    model_config = SettingsConfigDict(env_prefix="SF_", extra="ignore", frozen=True, env_ignore_empty=True)
 
     mode: Mode = Mode.DEMO
     data_dir: Path = Field(default_factory=lambda: Path(os.environ.get("CDSW_PROJECT_DIR", ".")) / "semantic-forge-data")

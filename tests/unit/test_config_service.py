@@ -85,3 +85,15 @@ def test_policies_have_defaults(config):
     assert config.policy("policy.review.auto_accept_threshold") == 0.9
     config.save({"policy.review.auto_accept_threshold": 0.95}, {}, "admin")
     assert config.policy("policy.review.auto_accept_threshold") == 0.95
+
+
+def test_blank_amp_variables_mean_defaults(monkeypatch, tmp_path):
+    """Workbench exports a field left blank as an empty string: that must mean "default", not crash."""
+    from semantic_forge.app_settings import AppSettings
+    for k in ("SF_MODE", "SF_AUTH_MODE", "SF_TRUSTED_USER_HEADER", "SF_ADMIN_USERS", "SF_SECRET_KEY"):
+        monkeypatch.setenv(k, "")
+    monkeypatch.setenv("SF_DATA_DIR", str(tmp_path))
+    s = AppSettings()
+    assert s.mode.value == "demo" and s.auth_mode.value == "local" and s.problems() == []
+    monkeypatch.setenv("SF_MODE", "enterprise")
+    assert len(AppSettings().problems()) == 3          # enterprise with blanks fails closed, with reasons
