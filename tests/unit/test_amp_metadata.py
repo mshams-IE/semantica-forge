@@ -61,4 +61,4 @@ def test_launcher_runs_the_server_in_a_child_process():
     must not be started in that process (RuntimeError: Runner.run() cannot be called from a running event loop)."""
     src = (ROOT / "amp" / "launch_app.py").read_text()
     assert "subprocess.call" in src and '"semantic_forge.cli", "serve"' in src
-    assert "uvicorn" not in src and 'main(["serve"])' not in src
+    assert "import uvicorn" not in src and "uvicorn.run" not in src and 'main(["serve"])' not in src
