@@ -126,3 +126,16 @@ export interface Product {
   checks?: { id: string; label: string; ok: boolean }[]; next?: string[];
 }
 export interface CatalogEntry { id: string; name: string; domain: string; owner: string; steward: string; status: string; version: number; model_id: string; model_revision: string | null; purpose: string; metrics: string[]; datasets: string[]; consumers: string[]; tags: string[]; freshness: { value: number | null; unit: string } | null; }
+
+// ---------------------------------------------------------------- phase 4
+export interface AskStep { step: string; detail: string; status: string; ms: number; [k: string]: unknown; }
+export interface AskResult {
+  question: string; status: "answered" | "refused" | "denied" | "error"; message?: string; suggestions?: string[];
+  model?: string; planner?: string; plan?: { metrics: string[]; dimensions?: string[]; filters?: { column: string; op: string; value: unknown }[]; assumptions?: string[] };
+  product?: { id: string; name: string; version: number }; answer?: string; columns?: string[]; rows?: Record<string, unknown>[]; combined?: boolean; sql?: string[];
+  chart?: { type: "bar" | "line"; x: string; series: string[]; stack_by: string | null } | null;
+  evidence?: { definitions: { name: string; description: string; expression: string; dataset: string }[]; tables: string[]; join_path: string[][]; facts: string[];
+    model: string; revision: string | null; pinned: boolean; identity: { user: string; mode: string; note: string }; assumptions: string[] };
+  steps: AskStep[]; duration_ms: number; trace_id: string;
+}
+export interface TraceSummary { id: string; actor: string; channel: string; question: string; model: string | null; status: string; planner: string; rows: number; ms: number; at: string; }

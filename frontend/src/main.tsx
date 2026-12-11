@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import React, { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -16,8 +17,10 @@ import Discovery from "./pages/Discovery";
 import Explorer from "./pages/Explorer";
 import Review from "./pages/Review";
 import Registry from "./pages/Registry";
+
 import Products, { ProductDetail } from "./pages/Products";
 
+const Ask = lazy(() => import("./pages/Ask"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -31,7 +34,7 @@ const queryClient = new QueryClient({
 const BUILT: Record<string, React.ReactElement> = {
   "/": <Overview />, "/sources": <DataSources />, "/admin": <Admin />,
   "/discovery": <Discovery />, "/explorer": <Explorer />, "/review": <Review />,
-  "/products": <Products />, "/registry": <Registry />,
+  "/products": <Products />, "/registry": <Registry />, "/ask": <Suspense fallback={null}><Ask /></Suspense>,
 };
 
 createRoot(document.getElementById("root")!).render(

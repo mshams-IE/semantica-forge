@@ -52,8 +52,10 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Semantic diff between revisions (datasets, fields, joins, metrics) | ✅ |
 | | Rollback/reactivation through Helios's activation log (optimistic concurrency, recorded) | ✅ |
 | | Import (validated by Helios before writing) and export | ✅ |
-| 9 Ask enterprise data | Grounded question → Helios compile → run as user → explain | 🗓️ phase 4 (Helios compiler already verified in tests) |
-| | Cross-fact questions | ⬆️ one fact per request in Helios 0.3.0 → explicit multi-query plans in phase 4 |
+| 9 Ask enterprise data | Grounded question → Helios compile → run as user → explain, with definitions, sources, join path, revision, identity and a stored trace | ✅ demo engine · 🧪 Impala (runs through the same Helios run_query path) |
+| | Keyword planner (no LLM) and LLM planner validated against approved semantics; invented names are refused | ✅ (LLM planner with a recorded test double) |
+| | Refusal instead of guessed SQL; product scope pins the product's revision and metrics | ✅ |
+| | Cross-fact questions | ✅ explicit multi-query plan, one governed query per fact, combined on shared dimensions and shown as such · ⬆️ single-query cross-fact needs upstream Helios |
 | 11 Agents & MCP | Authenticated remote MCP over Helios tools | 🗓️ phase 5 |
 | | `show_trace`, `list_traces` | ⬆️ on Helios `main`, not in 0.3.0 |
 | 6 Ontology studio | LinkML extension with roadmap labels | 🗓️ phase 6 · ⬆️ operational ontology not yet in Helios |

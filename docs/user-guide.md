@@ -58,3 +58,16 @@ Each model shows its revisions as a timeline, with the active one marked. Inspec
 as YAML or JSON, check its validation, compare it with the previous revision, or **Activate**
 an earlier one to roll back. Queries and agents switch to it immediately, and the change is recorded.
 **Import Ossie** publishes a model from a file after Helios validates it.
+
+## Ask enterprise data
+
+Open **Ask enterprise data**, type a question in business terms, and optionally scope it to one data product or model.
+
+1. Semantic Forge searches the approved semantics of each published model (or only the product's metrics and datasets) and picks the best match.
+2. A planner turns the question into metrics, dimensions and filters. Without an LLM it uses names and labels (“overdue work order count by production unit name”); with an LLM configured it can interpret freer wording. Every name the planner returns is checked against the approved model. Anything invented is refused.
+3. Helios compiles the SQL, and the warehouse runs it **as you**, with the row limit and timeout from the query policy.
+4. The answer shows the chart, rows, the definitions used, the physical tables, the join path, the model revision and the identity it ran as. **Show the SQL** reveals every compiled statement.
+
+If the approved semantics can't answer, you get **Not answerable from approved semantics** with the closest approved metrics. Questions that span two facts run as an explicit multi-query plan, one governed query per fact, combined on their shared dimensions. The answer labels this.
+
+Every question is stored as a trace. You see your own; reviewers and admins see everyone's.

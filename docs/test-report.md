@@ -1,4 +1,4 @@
-# Test report — phases 1–3 (2026-12-11)
+# Test report — phases 1–4 (2026-12-11)
 
 Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
 Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
@@ -58,3 +58,12 @@ but have **not** been executed against real services. Do not treat them as passe
 Phase 2 adds evidence for criteria 4 (schemas retrieved: DuckDB here, Impala 🧪), 5 (relationships verified against data),
 7 (edit, approve, reject) and 8 (publication through Helios's Publisher). Criterion 6 (a real LLM produces proposals) is
 🧪: wiring is tested with the double. Criteria 9, 10, 13 and 19 belong to later phases.
+
+## Phase 4 — Ask enterprise data
+
+`tests/integration/test_ask.py` (9 tests) and `tests/e2e/test_ui.py::test_ask_page_answers_with_evidence`:
+keyword planner answers with evidence and an INNER JOIN trace; an off-domain question is refused with no SQL; scoping picks
+telecom for “cell availability by region” and finds the COAST storm; a cross-fact plan (LLM test double) runs two governed
+queries and combines them; invented metric names are refused; draft products cannot be asked; traces are private per user in
+enterprise mode; all 9 reference questions from both packs are answered by the keyword planner without an LLM; the browser
+renders the chart, SQL and refusal without console errors. Answering with a live LLM provider and Impala is 🧪 (not run here).

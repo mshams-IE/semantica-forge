@@ -114,3 +114,26 @@ def test_demo_flow_and_pages(server):
         page.get_by_role("button", name="DuckDB demo: healthy").wait_for()
         b.close()
         assert errors == []
+
+
+def test_ask_page_answers_with_evidence(server):
+    """Runs after the demo flow installed the refinery pack in this module's server."""
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        page = b.new_page(viewport={"width": 1440, "height": 1000})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/ask")
+        page.get_by_label("Your question").fill("Overdue work order count by production unit name")
+        page.get_by_role("button", name="Ask").click()
+        page.get_by_text("Definitions used").wait_for(timeout=30000)
+        page.locator(".result-chart canvas").first.wait_for()
+        page.get_by_role("button", name="Show the SQL Helios compiled").click()
+        page.get_by_text("INNER JOIN").first.wait_for()
+        page.get_by_label("Your question").fill("what is the weather tomorrow")
+        page.get_by_role("button", name="Ask").click()
+        page.get_by_text("Not answerable from approved semantics").wait_for(timeout=30000)
+        if os.environ.get("E2E_SHOTS_DIR"):
+            page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "ask.png"), full_page=True)
+        assert not errors, errors
+        b.close()

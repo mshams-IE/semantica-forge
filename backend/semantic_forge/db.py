@@ -10,8 +10,29 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, create_engine, event
+from sqlalchemy import JSON, ForeignKey, Integer, String, Text, TypeDecorator, create_engine, event
+from sqlalchemy import DateTime as _SADateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+
+class DateTime(TypeDecorator):
+    """Timezone-aware UTC timestamps on every backend. SQLite stores no offset, so values
+    read back are re-tagged as UTC; values written are normalised to UTC first."""
+    impl = _SADateTime
+    cache_ok = True
+
+    def __init__(self, timezone: bool = True):
+        super().__init__(timezone=timezone)
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is not None:
+            value = value.astimezone(UTC)
+        return value
+
+    def process_result_value(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=UTC)
+        return value
 
 
 def utcnow() -> datetime:
@@ -191,3 +212,24 @@ class LifecycleEvent(Base):
     actor: Mapped[str] = mapped_column(String(200))
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class QueryTrace(Base):
+    """Every governed question: the plan, the SQL Helios compiled, who it ran as, the outcome."""
+    __tablename__ = "query_traces"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    actor: Mapped[str] = mapped_column(String(200), index=True)
+    channel: Mapped[str] = mapped_column(String(20), default="ask")       # ask | mcp | eval
+    question: Mapped[str] = mapped_column(Text)
+    model_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    revision: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    product_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), index=True)           # answered | refused | denied | error
+    planner: Mapped[str] = mapped_column(String(40))
+    plan: Mapped[dict] = mapped_column(JSON, default=dict)
+    sql: Mapped[list] = mapped_column(JSON, default=list)
+    steps: Mapped[list] = mapped_column(JSON, default=list)
+    row_count: Mapped[int] = mapped_column(Integer, default=0)
+    duration_ms: Mapped[float] = mapped_column(default=0.0)
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
