@@ -69,3 +69,21 @@ def test_redaction_scrubs_url_credentials():
     from semantic_forge.security.redaction import redact, scrub_text
     assert "hunter2" not in scrub_text("postgresql://bob:hunter2@db/x")
     assert redact({"password": "p", "nested": {"api_key": "k"}, "ok": "fine"}) == {"password": "***", "nested": {"api_key": "***"}, "ok": "fine"}
+
+
+def test_workbench_header_fallback_is_demo_only(tmp_path):
+    from cryptography.fernet import Fernet
+
+    from tests.conftest import make_client
+    with make_client(tmp_path / "d", SF_AUTH_MODE="workbench", SF_LOCAL_USER="deployer") as c:
+        assert c.get("/api/me").json()["username"] == "deployer"                     # demo: no header → deployer
+        assert c.get("/api/me", headers={"Remote-User": "alice", "Remote-User-Perm": "RW"}).json()["username"] == "alice"
+
+
+def test_workbench_header_is_required_in_enterprise(tmp_path):
+    from cryptography.fernet import Fernet
+
+    from tests.conftest import make_client
+    with make_client(tmp_path / "e", SF_MODE="enterprise", SF_AUTH_MODE="workbench", SF_ADMIN_USERS="ops",
+                     SF_SECRET_KEY=Fernet.generate_key().decode()) as c:
+        assert c.get("/api/me").status_code == 401                                      # enterprise: never

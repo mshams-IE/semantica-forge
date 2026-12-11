@@ -10,25 +10,19 @@ specification_version: 1.0
 prototype_version: 0.1.0
 date: "2026-12-11"
 
-# Only deployment and security bootstrap lives here. Everything else (Impala, Atlas, the LLM
+# Only security bootstrap lives here; sign-in uses the Workbench identity automatically. Everything else (Impala, Atlas, the LLM
 # endpoint, TLS trust, policies, demo packs, documents, agent access) is configured and tested
 # in the application under Admin and settings, and stored there (secrets encrypted).
 environment_variables:
   SF_MODE:
     default: demo
-    description: "demo (synthetic data, local sign-in, works immediately) or enterprise (verified identity, fail closed)."
-  SF_AUTH_MODE:
-    default: local
-    description: "Enterprise only: proxy_header (a gateway or the Workbench proxy sets the user header) or jwt (bearer tokens from your IdP). local is for demo mode."
-  SF_TRUSTED_USER_HEADER:
-    default: ""
-    description: "Enterprise with proxy_header: the request header that carries the signed-in user name."
-  SF_ADMIN_USERS:
-    default: ""
-    description: "Enterprise: comma-separated user names that always hold the administrator role."
+    description: "demo (synthetic data, works immediately) or enterprise (fail closed; also needs SF_SECRET_KEY). Sign-in uses your Workbench identity in both."
   SF_SECRET_KEY:
     default: ""
-    description: "Enterprise: Fernet key that encrypts secrets saved in the application. Generate with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'"
+    description: "Enterprise: Fernet key that encrypts secrets saved in the application. Generate with: python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'. Leave blank in demo mode."
+  SF_ADMIN_USERS:
+    default: ""
+    description: "Optional: comma-separated Workbench user names that are always administrators. Leave blank and the first person to open the app (a project editor, in enterprise mode) becomes administrator."
 
 runtimes:
   - editor: JupyterLab

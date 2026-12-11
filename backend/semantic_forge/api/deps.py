@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from fastapi import Depends, HTTPException, Request, status
 
-from semantic_forge.security.identity import Identity, Role
+from semantic_forge.security.identity import Identity, Role, workbench_permission
 from semantic_forge.services.container import Services
 
 
@@ -17,6 +17,10 @@ def identity(request: Request, svc: Services = Depends(services)) -> Identity:
     if cached:
         return cached
     username, method, token = svc.auth.username(request)
+    if svc.roles.bootstrap_admin(username, workbench_permission(request)):
+        svc.audit.record(username, "roles.bootstrap_admin", target=username,
+                         details={"reason": "first sign-in, no administrator configured", "method": method,
+                                  "workbench_permission": workbench_permission(request)})
     ident = Identity(username, svc.roles.roles_for(username), method, token)
     request.state.identity = ident
     return ident

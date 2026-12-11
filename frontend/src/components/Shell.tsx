@@ -86,7 +86,10 @@ export function Shell({ children }: { children: ReactNode }) {
           {collapsed ? <PanelLeftOpen size={18} /> : <><PanelLeftClose size={18} /><span className="nav-label">Collapse</span></>}
         </button>
       </nav>
-      <main className="main" id="main" tabIndex={-1}>{children}</main>
+      <main className="main" id="main" tabIndex={-1}>
+        {me.data?.first_admin && <FirstAdminNotice />}
+        {children}
+      </main>
     </div>
     </>
   );
@@ -100,6 +103,19 @@ function PoweredBy() {
     <div className="powered" aria-label="Powered by Cloudera">
       <span>Powered by</span>
       {logo ? <img src="/brand/cloudera-wordmark.svg" alt="Cloudera" height={16} onError={() => setLogo(false)} /> : <b>CLOUDERA</b>}
+    </div>
+  );
+}
+
+/** Shown to the person who became administrator by signing in first, until they dismiss it. */
+function FirstAdminNotice() {
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem("sf-first-admin-ack") === "1"; } catch { return false; } });
+  if (hidden) return null;
+  return (
+    <div className="notice info first-admin" role="status">
+      <b>You're the administrator.</b> You were the first to sign in and no administrator was configured, so Semantic Forge made you one.
+      Grant roles to your team under Admin and settings → Roles.
+      <button className="btn sm ghost" onClick={() => { setHidden(true); try { localStorage.setItem("sf-first-admin-ack", "1"); } catch { /* storage unavailable */ } }}>Got it</button>
     </div>
   );
 }

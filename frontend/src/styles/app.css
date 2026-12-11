@@ -555,3 +555,4 @@ tr.sel td { background: rgba(249,103,2,.07); }
 .gd-launch { gap: 6px; }
 @media (max-width: 1200px) { .gd-launch-label { display: none; } }
 @media (prefers-reduced-motion: reduce) { .gd-ring { animation: none; } .gd-card, .gd-hole, .gd-ring { transition: none; } }
+.first-admin { margin: 16px 24px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }

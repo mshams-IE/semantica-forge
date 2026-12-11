@@ -33,7 +33,7 @@ def test_project_metadata_is_valid():
 def test_setup_is_one_job_and_env_is_bootstrap_only():
     meta = yaml.safe_load((ROOT / ".project-metadata.yaml").read_text())
     assert [t["type"] for t in meta["tasks"]] == ["create_job", "run_job", "start_application"]   # one session start before the app
-    assert set(meta["environment_variables"]) == {"SF_MODE", "SF_AUTH_MODE", "SF_TRUSTED_USER_HEADER", "SF_ADMIN_USERS", "SF_SECRET_KEY"}
+    assert set(meta["environment_variables"]) == {"SF_MODE", "SF_ADMIN_USERS", "SF_SECRET_KEY"}
     setup = (ROOT / "amp" / "setup.py").read_text()
     for step in ("0_check_runtime.py", "1_install_dependencies.py", "2_initialize.py"):
         assert step in setup and (ROOT / "amp" / step).is_file()

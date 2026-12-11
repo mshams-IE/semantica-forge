@@ -11,12 +11,12 @@ A value set by the environment or the file shows in the UI as locked, with its s
 | `SF_DATA_DIR` | `$CDSW_PROJECT_DIR/semantic-forge-data` | all persistent state |
 | `SF_DATABASE_URL` | SQLite in `SF_DATA_DIR` | application database (PostgreSQL optional) |
 | `SF_SECRET_KEY` | — | Fernet key for UI-managed secrets (required in enterprise mode) |
-| `SF_AUTH_MODE` | `local` | `local`, `proxy_header` or `jwt` |
-| `SF_LOCAL_USER` | `demo-admin` | the user in `local` mode |
+| `SF_AUTH_MODE` | `workbench` on Workbench, else `local` | `workbench` (people sign in with their Workbench account via the application proxy), `local`, `proxy_header` or `jwt` |
+| `SF_LOCAL_USER` | the AMP deployer, else `demo-admin` | the user in `local` mode |
 | `SF_TRUSTED_USER_HEADER` | — | header carrying the user in `proxy_header` mode |
 | `SF_TRUSTED_PROXY_SECRET` | — | shared secret the proxy must send in `X-SF-Proxy-Secret` |
 | `SF_JWT_JWKS_URL`, `SF_JWT_ISSUER`, `SF_JWT_AUDIENCE`, `SF_JWT_USERNAME_CLAIM` | — / — / — / `preferred_username` | JWT verification |
-| `SF_ADMIN_USERS` | — | comma-separated administrators (required in enterprise mode) |
+| `SF_ADMIN_USERS` | the AMP deployer | comma-separated administrators; when blank, the person who deployed the AMP (recorded by the setup job from `PROJECT_OWNER` / `HADOOP_USER_NAME`, once) |
 | `SF_HOST`, `SF_PORT` | `127.0.0.1`, `CDSW_APP_PORT` or 8100 | bind address |
 | `SF_LOG_LEVEL` | `INFO` | JSON logs on stdout, secrets scrubbed |
 | `SF_INSTALL_DEMO` | `true` in demo mode, `false` in enterprise | optional override: install the refinery demo pack during setup |

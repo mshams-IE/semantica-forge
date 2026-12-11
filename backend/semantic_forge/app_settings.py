@@ -7,6 +7,7 @@ by :mod:`semantic_forge.services.config_service`.
 """
 from __future__ import annotations
 
+import json
 import os
 from enum import Enum
 from functools import lru_cache
@@ -21,8 +22,41 @@ class Mode(str, Enum):
     ENTERPRISE = "enterprise"  # fail closed: verified identity and an external secret key are required
 
 
+WORKBENCH_USER_HEADER = "Remote-User"        # injected by the Cloudera AI Workbench application proxy
+WORKBENCH_PERM_HEADER = "Remote-User-Perm"   # RO, RW or Unauthorized (the user's permission on the project)
+
+
+def on_workbench() -> bool:
+    return bool(os.environ.get("CDSW_PROJECT_ID") or os.environ.get("CDSW_APP_PORT"))
+
+
+DEPLOYER_FILE = ".deployer.json"
+
+
+def workbench_user_candidates() -> list[str]:
+    """Who is running this Workbench engine: the project owner (PROJECT_OWNER, a user or a team)
+    and the workload user (HADOOP_USER_NAME). Set by the platform, never by a browser."""
+    names = [os.environ.get("PROJECT_OWNER", ""), os.environ.get("HADOOP_USER_NAME", "")]
+    return list(dict.fromkeys(n.strip() for n in names if n and n.strip()))
+
+
+def record_deployer(data_dir: Path) -> list[str]:
+    """Called by the AMP setup job, which runs as the person who deployed the AMP. Written once:
+    later setup runs (or someone else re-running the job) never change who the deployer is."""
+    f = data_dir / DEPLOYER_FILE
+    if f.exists():
+        return json.loads(f.read_text()).get("users", [])
+    users = workbench_user_candidates()
+    if users:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"users": users, "source": {k: os.environ.get(k) for k in ("PROJECT_OWNER", "HADOOP_USER_NAME")},
+                                 "project": os.environ.get("CDSW_PROJECT")}, indent=1))
+    return users
+
+
 class AuthMode(str, Enum):
-    LOCAL = "local"            # one configured local user; refused in enterprise mode
+    WORKBENCH = "workbench"    # Cloudera AI Workbench application proxy: Remote-User / Remote-User-Perm (default on Workbench)
+    LOCAL = "local"            # one configured local user (local development); refused in enterprise mode
     PROXY_HEADER = "proxy_header"  # a trusted reverse proxy (e.g. Workbench) supplies the user in a header
     JWT = "jwt"                # a bearer JWT verified against the identity provider's JWKS
 
@@ -36,8 +70,9 @@ class AppSettings(BaseSettings):
     database_url: SecretStr | None = None  # default: sqlite:///<data_dir>/app.db
     secret_key: SecretStr | None = None    # Fernet key; externally managed. Required in enterprise mode.
 
-    auth_mode: AuthMode = AuthMode.LOCAL
-    local_user: str = "demo-admin"
+    # Default: the Workbench proxy's identity when running on Workbench, otherwise one local user.
+    auth_mode: AuthMode = Field(default_factory=lambda: AuthMode.WORKBENCH if on_workbench() else AuthMode.LOCAL)
+    local_user: str = ""      # default: the user who deployed the AMP, else "demo-admin"
     trusted_user_header: str | None = None    # e.g. Remote-User; only with auth_mode=proxy_header
     trusted_proxy_secret: SecretStr | None = None  # optional shared secret the proxy must send in X-SF-Proxy-Secret
     jwt_jwks_url: str | None = None
@@ -59,8 +94,32 @@ class AppSettings(BaseSettings):
         return v.upper()
 
     @property
+    def user_header(self) -> str | None:
+        """The header a trusted proxy puts the signed-in user in, for header-based modes."""
+        if self.auth_mode is AuthMode.WORKBENCH:
+            return WORKBENCH_USER_HEADER
+        if self.auth_mode is AuthMode.PROXY_HEADER:
+            return self.trusted_user_header
+        return None
+
+    @property
+    def deployers(self) -> list[str]:
+        """The user who deployed the AMP (recorded by the setup job), else this engine's platform user."""
+        try:
+            users = json.loads((self.data_dir / DEPLOYER_FILE).read_text()).get("users", [])
+        except (OSError, ValueError):
+            users = []
+        return users or workbench_user_candidates()
+
+    @property
+    def local_username(self) -> str:
+        return self.local_user or next(iter(self.deployers), "") or "demo-admin"
+
+    @property
     def admins(self) -> set[str]:
-        return {u.strip() for u in self.admin_users.split(",") if u.strip()}
+        """SF_ADMIN_USERS when set; otherwise the person who deployed the AMP."""
+        named = {u.strip() for u in self.admin_users.split(",") if u.strip()}
+        return named or set(self.deployers)
 
     @property
     def db_url(self) -> str:
@@ -81,14 +140,15 @@ class AppSettings(BaseSettings):
         out: list[str] = []
         if self.mode is Mode.ENTERPRISE:
             if self.auth_mode is AuthMode.LOCAL:
-                out.append("SF_AUTH_MODE=local is not allowed in enterprise mode; use proxy_header or jwt")
+                out.append("SF_AUTH_MODE=local is not allowed in enterprise mode; use workbench (default on Workbench), proxy_header or jwt")
             if self.auth_mode is AuthMode.PROXY_HEADER and not self.trusted_user_header:
                 out.append("SF_AUTH_MODE=proxy_header needs SF_TRUSTED_USER_HEADER")
             if self.auth_mode is AuthMode.JWT and not self.jwt_jwks_url:
                 out.append("SF_AUTH_MODE=jwt needs SF_JWT_JWKS_URL")
             if not self.secret_key:
                 out.append("SF_SECRET_KEY (an externally managed Fernet key) is required in enterprise mode")
-            if not self.admins:
+            if not self.admins and self.auth_mode is not AuthMode.WORKBENCH:
+                # On Workbench the deployer (or, failing that, the first project editor to sign in) is administrator.
                 out.append("SF_ADMIN_USERS must name at least one administrator in enterprise mode")
         return out
 

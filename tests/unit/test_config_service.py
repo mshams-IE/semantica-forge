@@ -97,3 +97,34 @@ def test_blank_amp_variables_mean_defaults(monkeypatch, tmp_path):
     assert s.mode.value == "demo" and s.auth_mode.value == "local" and s.problems() == []
     monkeypatch.setenv("SF_MODE", "enterprise")
     assert len(AppSettings().problems()) == 3          # enterprise with blanks fails closed, with reasons
+
+
+def test_deployer_is_default_admin_and_local_user(monkeypatch, tmp_path):
+    """The AMP setup job records who deployed it; that person is the administrator unless SF_ADMIN_USERS says otherwise."""
+    from semantic_forge.app_settings import AppSettings, record_deployer
+    for k in ("SF_ADMIN_USERS", "SF_LOCAL_USER", "SF_AUTH_MODE", "SF_MODE", "CDSW_PROJECT_ID", "CDSW_APP_PORT"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("SF_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PROJECT_OWNER", "mohamed.shams")
+    monkeypatch.setenv("HADOOP_USER_NAME", "mshams")
+    assert record_deployer(tmp_path) == ["mohamed.shams", "mshams"]
+    monkeypatch.setenv("PROJECT_OWNER", "someone.else")          # a later run by another person changes nothing
+    monkeypatch.setenv("HADOOP_USER_NAME", "else")
+    assert record_deployer(tmp_path) == ["mohamed.shams", "mshams"]
+    s = AppSettings()
+    assert s.admins == {"mohamed.shams", "mshams"} and s.local_username == "mohamed.shams"
+    monkeypatch.setenv("SF_ADMIN_USERS", "ops")                   # an explicit list wins
+    assert AppSettings().admins == {"ops"}
+    monkeypatch.delenv("PROJECT_OWNER")
+    monkeypatch.delenv("HADOOP_USER_NAME")
+    (tmp_path / ".deployer.json").unlink()
+    monkeypatch.delenv("SF_ADMIN_USERS")
+    assert AppSettings().local_username == "demo-admin" and AppSettings().admins == set()   # off Workbench: unchanged
+
+
+def test_workbench_sign_in_is_the_default_on_workbench(monkeypatch, tmp_path):
+    from semantic_forge.app_settings import AppSettings, AuthMode
+    monkeypatch.setenv("SF_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("CDSW_PROJECT_ID", "p1")
+    monkeypatch.setenv("SF_AUTH_MODE", "")                         # the AMP field left blank
+    assert AppSettings().auth_mode is AuthMode.WORKBENCH

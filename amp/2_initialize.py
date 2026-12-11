@@ -24,6 +24,10 @@ problems = s.problems()
 if problems:
     print("Deployment settings need attention before the application can start:\n  - " + "\n  - ".join(problems), file=sys.stderr)
     sys.exit(1)
+from semantic_forge.app_settings import record_deployer
+
+deployer = record_deployer(s.data_dir)   # the setup job runs as the person who deployed the AMP
+print("deployed by:", ", ".join(deployer) or "unknown (not on Workbench)", "→ default administrator" if deployer and not s.admin_users else "")
 svc = Services.build(s)   # runs migrations, creates directories, opens (and creates) the Helios registry
 print("application database and Helios registry ready at", s.data_dir)
 from semantic_forge.demo import packs

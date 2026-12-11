@@ -34,7 +34,7 @@ export const api = {
 };
 
 // ---------------------------------------------------------------- types
-export interface Me { username: string; roles: string[]; role_labels: Record<string, string>; auth_method: string; mode: "demo" | "enterprise"; }
+export interface Me { username: string; roles: string[]; role_labels: Record<string, string>; auth_method: string; mode: "demo" | "enterprise"; first_admin?: boolean; }
 
 export interface ConfigField {
   key: string; section: string; label: string; kind: string; options: string[]; help: string; placeholder: string;

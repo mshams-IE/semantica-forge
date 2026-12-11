@@ -62,3 +62,14 @@ Under **Admin → Document intelligence**, choose `builtin` (local full-text ind
 `http` (your enterprise search endpoint: `POST {query, user, limit}` → `{results: [{id, title, snippet, url, acl}]}`, bearer token stored
 encrypted). Modelers can add text documents to the built-in index with `POST /api/documents` (id, title, body, acl roles).
 Identifier verification uses the **published** ontology mappings. Publish one first, or turn verification off.
+
+## Who is administrator
+
+When `SF_ADMIN_USERS` is blank, the person who deployed the AMP is the administrator. The setup job runs as that person and
+records the Workbench project owner (`PROJECT_OWNER`) and their workload user (`HADOOP_USER_NAME`) once, in
+`semantic-forge-data/.deployer.json`. Rerunning the job, even as someone else, does not change it. Everyone else who opens
+the app signs in with their own Workbench account as a consumer, until an administrator grants them more under Admin → Roles.
+Set `SF_ADMIN_USERS` to replace the deployer with a named list.
+
+In demo mode, if the Workbench proxy sends no `Remote-User` header, the app acts as the deployer (logged once). Enterprise
+mode never does this: without the header the request is refused.

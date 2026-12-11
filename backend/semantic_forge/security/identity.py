@@ -3,7 +3,11 @@
 The username Semantic Forge acts for always comes from a verified source — never from a
 request body, query parameter or an agent's claim:
 
-* ``local``: one configured user (demo and local development only).
+* ``workbench`` (default on Cloudera AI Workbench): the Workbench application proxy
+  authenticates the user and injects ``Remote-User`` and ``Remote-User-Perm`` (RO, RW or
+  Unauthorized). The app listens on 127.0.0.1 behind that proxy, so the header cannot be
+  supplied from outside. ``Unauthorized`` is refused.
+* ``local``: one configured user (local development only).
 * ``proxy_header``: a trusted reverse proxy in front of the app (Cloudera AI Workbench
   application authentication, or the customer's gateway) sets the user header. The app
   must only be reachable through that proxy; ``SF_TRUSTED_PROXY_SECRET`` adds a shared
@@ -21,7 +25,7 @@ from enum import Enum
 
 from fastapi import HTTPException, Request, status
 
-from semantic_forge.app_settings import AppSettings, AuthMode
+from semantic_forge.app_settings import WORKBENCH_PERM_HEADER, WORKBENCH_USER_HEADER, AppSettings, AuthMode
 
 log = logging.getLogger(__name__)
 
@@ -59,8 +63,22 @@ class Authenticator:
     def username(self, request: Request) -> tuple[str, str, str | None]:
         """(username, method, raw token) for a request, or 401."""
         s = self.settings
+        if s.auth_mode is AuthMode.WORKBENCH:
+            user = request.headers.get(WORKBENCH_USER_HEADER, "").strip()
+            perm = request.headers.get(WORKBENCH_PERM_HEADER, "").strip().upper()
+            if not user:
+                if s.mode.value == "demo":
+                    # Demo mode only: no proxy header (e.g. an older Workbench) → act as the deployer, logged once.
+                    if not getattr(self, "_warned_no_header", False):
+                        log.warning("no %s header from the Workbench proxy; demo mode signs everyone in as %s", WORKBENCH_USER_HEADER, s.local_username)
+                        self._warned_no_header = True
+                    return s.local_username, "workbench-fallback", None
+                raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not signed in through Cloudera AI Workbench")
+            if perm == "UNAUTHORIZED":
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "Workbench reports no access to this project for you")
+            return user, "workbench", None
         if s.auth_mode is AuthMode.LOCAL:
-            return s.local_user, "local", None
+            return s.local_username, "local", None
         if s.auth_mode is AuthMode.PROXY_HEADER:
             if s.trusted_proxy_secret:
                 sent = request.headers.get("X-SF-Proxy-Secret", "")
@@ -95,3 +113,9 @@ class Authenticator:
         if not user or not isinstance(user, str):
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"token has no {s.jwt_username_claim} claim")
         return user
+
+
+def workbench_permission(request: Request) -> str | None:
+    """RO / RW from the Workbench proxy, if present (used for the first-administrator rule)."""
+    v = request.headers.get(WORKBENCH_PERM_HEADER, "").strip().upper()
+    return v or None

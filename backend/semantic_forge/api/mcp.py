@@ -44,8 +44,8 @@ def _authenticate(request: Request, svc) -> tuple[Identity, dict | None]:  # noq
         except TokenError as exc:
             raise PermissionError(str(exc)) from None
         s = svc.app
-        if s.auth_mode is AuthMode.PROXY_HEADER and s.trusted_user_header:
-            proxied = request.headers.get(s.trusted_user_header, "").strip()
+        if s.user_header:
+            proxied = request.headers.get(s.user_header, "").strip()
             trusted = not s.trusted_proxy_secret or hmac.compare_digest(
                 request.headers.get("X-SF-Proxy-Secret", ""), s.trusted_proxy_secret.get_secret_value())
             if proxied and trusted and proxied != ident.username:

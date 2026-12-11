@@ -42,7 +42,8 @@ def ready(response: Response, svc: Services = Depends(services)) -> dict:
 def me(ident: Identity = Depends(identity), svc: Services = Depends(services)) -> dict:
     return {"username": ident.username, "roles": sorted(r.value for r in ident.roles),
             "role_labels": {r.value: ROLE_LABELS[r] for r in ident.roles}, "auth_method": ident.method,
-            "mode": svc.app.mode.value}
+            "mode": svc.app.mode.value,
+            "first_admin": (svc.roles.first_admin() or {}).get("username") == ident.username}
 
 
 @router.get("/setup/status")
