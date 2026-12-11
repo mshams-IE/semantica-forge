@@ -15,7 +15,7 @@ export interface ModuleDef {
 }
 
 // Phases follow the delivery plan; a module appears as "planned" until its phase ships.
-export const CURRENT_PHASE = 4;
+export const CURRENT_PHASE = 5;
 
 export const MODULES: ModuleDef[] = [
   { path: "/", label: "Executive overview", icon: LayoutDashboard, group: "Overview", phase: 1,

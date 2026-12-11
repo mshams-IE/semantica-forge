@@ -13,7 +13,7 @@
 3. `SF_SECRET_KEY` is managed outside the application (a project secret or vault) and rotated by
    re-entering the UI-managed secrets after the change.
 
-## Controls in this build (phase 1)
+## Controls in this build
 
 | Control | Implementation |
 |---|---|
@@ -27,9 +27,29 @@
 | Browser hardening | strict CSP (`default-src 'self'`, no inline scripts, no data: fonts), `nosniff`, `SAMEORIGIN`, `no-store` on the API |
 | Supply chain | pinned `requirements.lock` and `package-lock.json`; `pip-audit` and `npm audit` in CI (0 known vulnerabilities at the time of the test report) |
 
+| Prompt-injection containment | metadata is wrapped as untrusted data in prompts; LLM output must validate against approved names (Ask) or a schema (discovery); the LLM never writes SQL on the governed path |
+| Query limits | row limit and timeout policies on every Ask and MCP query; read-only by construction (Helios compiles `SELECT` only) |
+
+## Agent (MCP) endpoint
+
+`POST /mcp` speaks MCP JSON-RPC over Streamable HTTP (JSON responses). It is **not** the stdio `helios-mcp` server exposed to a network.
+
+| Control | Implementation |
+|---|---|
+| Authentication on every request | an agent token (`Authorization: Bearer sfpat_…` or `X-SF-Token`) or, in JWT mode, a verified JWT. No anonymous access in any mode, demo included. |
+| Identity | the token's owner or the JWT subject. Tool arguments cannot carry a user: unknown arguments are rejected. Roles are read at call time. |
+| Token storage | `sfpat_<id>_<secret>`; only SHA-256(secret) is stored; the secret is shown once; constant-time comparison; expiry capped by `policy.mcp.token_max_days`; revocable by the owner or an admin |
+| Scope | per-token tool and model allow-lists; `policy.mcp.allow_query` can limit agents to metadata; `policy.mcp.enabled` switches tokens off |
+| Proxy consistency | in proxy-header mode, if the trusted proxy also asserts a user, it must be the token's owner |
+| Abuse limits | per-token rate limit (`policy.mcp.rate_per_minute`, HTTP 429); row-limit cap on `run_query` |
+| Browser protection | requests with a foreign `Origin` are refused (DNS-rebinding protection from the MCP transport specification) |
+| Audit | `mcp.session`, `mcp.call.<tool>` (ok, error, denied with reason) and `mcp.auth` failures; Ask traces record channel `mcp` |
+
+Warehouse identity for agent calls: with an agent token there is no end-user credential to pass through, so real
+warehouse queries need Impala proxy delegation (`doAs`) for the token owner. Without delegation, Helios's
+`EngineIdentityAuthorizer` refuses the query. It never falls back to the service identity. In JWT mode the agent's JWT is passed
+through as the caller token.
+
 ## Planned controls (later phases)
 
-- Prompt-injection containment (phase 2): metadata and documents are wrapped as untrusted data in prompts, LLM output must validate against a schema, and the LLM never writes SQL on the governed path.
-- MCP (phase 5): per-user or per-agent tokens issued by the application, mapped to a verified user; the user is never claimed by the agent.
-- Query limits (phase 4): the row-limit and timeout policies are enforced on every governed query; read-only by construction (Helios compiles `SELECT` only).
 - Retention (phase 7): audit retention policy enforcement and backup or restore of artifacts.

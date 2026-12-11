@@ -56,7 +56,10 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Keyword planner (no LLM) and LLM planner validated against approved semantics; invented names are refused | ✅ (LLM planner with a recorded test double) |
 | | Refusal instead of guessed SQL; product scope pins the product's revision and metrics | ✅ |
 | | Cross-fact questions | ✅ explicit multi-query plan, one governed query per fact, combined on shared dimensions and shown as such · ⬆️ single-query cross-fact needs upstream Helios |
-| 11 Agents & MCP | Authenticated remote MCP over Helios tools | 🗓️ phase 5 |
+| 11 Agents & MCP | Authenticated remote MCP (Streamable HTTP) over the 7 Helios tools plus `list_data_products`, `describe_data_product`, `ask_question` | ✅ verified with the official MCP Python SDK client |
+| | Agent tokens: hashed, one-time display, expiry policy, tool and model scopes, revocation, rate limit | ✅ |
+| | Agent integration center: connect snippets (Claude Code, Cursor/VS Code, Python SDK, HTTP), tool catalog, tester, live monitoring | ✅ |
+| | Remote agents reaching the app through the Workbench application proxy | 🧪 depends on how your Workbench authenticates programmatic application access |
 | | `show_trace`, `list_traces` | ⬆️ on Helios `main`, not in 0.3.0 |
 | 6 Ontology studio | LinkML extension with roadmap labels | 🗓️ phase 6 · ⬆️ operational ontology not yet in Helios |
 | 10 Document intelligence | Search adapter, identifier-based matching | 🗓️ phase 6 (optional) |

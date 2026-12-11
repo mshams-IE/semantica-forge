@@ -63,8 +63,9 @@ rebuild fails, the previous working runtime is kept.
   when Helios releases them.
 - **Operational ontology:** Helios has a design but no code yet (sprints S0–S8 open).
   Semantic Forge will ship a clearly labelled LinkML extension (phase 6).
-- **MCP:** `helios-mcp` is local, single-user and stdio-only. Semantic Forge will host an
-  authenticated streamable-HTTP MCP endpoint over Helios's tool registry (phase 5).
+- **MCP:** `helios-mcp` is local, single-user and stdio-only, so it is not exposed. Semantic Forge hosts an
+  authenticated Streamable-HTTP MCP endpoint (`/mcp`) over the same Helios tool registry plus governed
+  data-product and Ask tools. Agents and the in-app tester share one dispatcher (`services/mcp_server.py`).
 
 ## Discovery and review (phase 2)
 

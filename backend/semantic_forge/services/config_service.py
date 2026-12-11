@@ -119,6 +119,10 @@ FIELDS: list[FieldSpec] = [
     FieldSpec("policy.review.separation_of_duties", "governance", "Publisher must differ from editor", "bool", default=False),
     FieldSpec("policy.query.row_limit", "governance", "Query row limit", "int", default=1000, minimum=1, maximum=100000),
     FieldSpec("policy.query.timeout_seconds", "governance", "Query timeout (s)", "int", default=120, minimum=5, maximum=3600),
+    FieldSpec("policy.mcp.enabled", "governance", "Agent (MCP) endpoint enabled", "bool", default=True),
+    FieldSpec("policy.mcp.token_max_days", "governance", "Agent token maximum lifetime (days)", "int", default=90, minimum=1, maximum=365),
+    FieldSpec("policy.mcp.rate_per_minute", "governance", "Agent calls per token per minute", "int", default=120, minimum=1, maximum=10000),
+    FieldSpec("policy.mcp.allow_query", "governance", "Agents may run queries (not only read metadata)", "bool", default=True),
     FieldSpec("policy.audit.retention_days", "governance", "Audit retention (days)", "int", default=365, minimum=7, maximum=3650),
 ]
 SPECS = {f.key: f for f in FIELDS}

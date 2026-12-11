@@ -11,7 +11,7 @@ agents, and every query runs as the person asking.
 It ships as a single Cloudera AMP: one application process, one port. Helios is embedded
 as a Python library. There is no Helios server, graph database, vector database or GPU to deploy.
 
-> **Status: phase 4 of 7 (foundation; discovery, explorer and review; data products and model registry; Ask enterprise data).** See [the feature matrix](docs/feature-matrix.md)
+> **Status: phase 5 of 7 (foundation; discovery, explorer and review; data products and model registry; Ask enterprise data; authenticated MCP for agents).** See [the feature matrix](docs/feature-matrix.md)
 > for what is implemented, what is planned and what depends on upstream Helios.
 
 ## Quick start (local, demo mode)

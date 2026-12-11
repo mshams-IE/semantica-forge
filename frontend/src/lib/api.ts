@@ -139,3 +139,10 @@ export interface AskResult {
   steps: AskStep[]; duration_ms: number; trace_id: string;
 }
 export interface TraceSummary { id: string; actor: string; channel: string; question: string; model: string | null; status: string; planner: string; rows: number; ms: number; at: string; }
+
+// ---------------------------------------------------------------- phase 5
+export interface AgentToken { id: string; name: string; owner: string; hint: string; tools: string[] | null; models: string[] | null;
+  created_at: string; expires_at: string; state: "active" | "expired" | "revoked"; last_used_at: string | null; use_count: number; token?: string; }
+export interface AgentTool { name: string; description: string; input_schema: { properties?: Record<string, { type?: string; description?: string }>; required?: string[] };
+  effect: "read" | "query"; source: "helios" | "semantic-forge"; enabled: boolean; }
+export interface AuditItem { id: number; at: string; actor: string; action: string; target: string | null; outcome: string; details: Record<string, unknown>; }

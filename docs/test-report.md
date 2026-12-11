@@ -1,4 +1,4 @@
-# Test report — phases 1–4 (2026-12-11)
+# Test report — phases 1–5 (2026-12-11)
 
 Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
 Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
@@ -67,3 +67,21 @@ telecom for “cell availability by region” and finds the COAST storm; a cross
 queries and combines them; invented metric names are refused; draft products cannot be asked; traces are private per user in
 enterprise mode; all 9 reference questions from both packs are answered by the keyword planner without an LLM; the browser
 renders the chart, SQL and refusal without console errors. Answering with a live LLM provider and Impala is 🧪 (not run here).
+
+## Phase 5 — Authenticated MCP
+
+`tests/integration/test_mcp.py` (10 tests):
+
+- **Authentication:** unauthenticated, malformed and unknown tokens get 401; GET returns 405; a foreign Origin gets 403.
+- **Token storage:** the secret is shown once and only its SHA-256 is stored.
+- **Protocol:** initialize, `notifications/initialized` (202), tools/list and tools/call (Ask and run_query). Unknown tool and unknown method return JSON-RPC errors.
+- **Identity:** the identity in the evidence is the token owner, and identity-like arguments are rejected.
+- **Scope:** token tool and model scopes are enforced and denials are audited.
+- **Revocation and policy:** revocation is immediate; the lifetime cap, the query-tool policy switch and the rate limit (429) all work.
+- **Enterprise proxy mode:** a token works alone or with a matching proxied user, and a mismatched proxied user gets 401. Token isolation between users holds, and an admin can revoke.
+- **SDK interop:** the official `mcp` Python SDK client (2.3.0) connects to a real server process and runs initialize, list_tools, list_models and ask_question.
+
+`tests/e2e/test_ui.py::test_agent_center_token_tester_and_monitoring`: in the browser, create a token, see it in the
+snippets, run the tester, open the catalog and monitoring, and revoke. No console errors.
+
+🧪 Not run here: agents connecting through a real Workbench application proxy, and Impala delegation for token owners.

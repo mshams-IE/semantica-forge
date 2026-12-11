@@ -44,3 +44,14 @@ and commit `backend/semantic_forge/static`.
 
 Motion: the data mesh background, the flowing architecture, the connection map and the animated
 relationships all stop when the operating system asks for reduced motion.
+
+## Agent access policy
+
+Under **Admin → Governance**:
+
+- `policy.mcp.enabled` switches agent tokens off. JWT callers in JWT mode and the in-app tester are unaffected.
+- `policy.mcp.allow_query` limits agents to metadata tools.
+- `policy.mcp.token_max_days` caps token lifetime.
+- `policy.mcp.rate_per_minute` limits calls per token.
+
+Admins can list everyone's tokens (`GET /api/agents/tokens?everyone=true`) and revoke any of them from the Tokens tab.

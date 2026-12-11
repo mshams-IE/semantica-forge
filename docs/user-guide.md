@@ -71,3 +71,15 @@ Open **Ask enterprise data**, type a question in business terms, and optionally 
 If the approved semantics can't answer, you get **Not answerable from approved semantics** with the closest approved metrics. Questions that span two facts run as an explicit multi-query plan, one governed query per fact, combined on their shared dimensions. The answer labels this.
 
 Every question is stored as a trace. You see your own; reviewers and admins see everyone's.
+
+## Connect an agent (MCP)
+
+Open **Agents and MCP**.
+
+1. **Tokens.** Create a token, optionally limited to some tools and models, and copy it. It is shown only once.
+2. **Connect.** Copy the snippet for Claude Code, Cursor or VS Code, the Python MCP SDK, or any HTTP client. Right after you create a token, the snippets include it.
+3. **Tool catalog.** See what agents can call and which tools run SQL as the caller.
+4. **Tester.** Run any tool as yourself to see exactly what an agent receives.
+5. **Monitoring.** Watch live agent traffic through the gateway, calls by tool, denials and rejected authentications.
+
+The agent always acts as you. Revoke a token at any time. Agents using it are refused from the next call.

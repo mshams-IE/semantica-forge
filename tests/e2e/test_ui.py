@@ -137,3 +137,36 @@ def test_ask_page_answers_with_evidence(server):
             page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "ask.png"), full_page=True)
         assert not errors, errors
         b.close()
+
+
+def test_agent_center_token_tester_and_monitoring(server):
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        page = b.new_page(viewport={"width": 1440, "height": 1000})
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/agents")
+        page.get_by_role("tab", name="Tokens").click()
+        page.get_by_label("Name").fill("e2e copilot")
+        page.get_by_role("button", name="Create token").click()
+        page.get_by_text("Copy your token now").wait_for()
+        token = page.locator(".token-secret").inner_text()
+        assert token.startswith("sfpat_")
+        page.get_by_role("tab", name="Connect").click()
+        page.get_by_text(token[:20], exact=False).first.wait_for()
+        page.get_by_role("tab", name="Tester").click()
+        page.get_by_role("button", name="Run as me").click()
+        page.locator(".badge.ok", has_text="ok").wait_for(timeout=30000)
+        page.get_by_role("tab", name="Tool catalog").click()
+        page.get_by_text("runs SQL as caller").first.wait_for()
+        page.get_by_role("tab", name="Monitoring").click()
+        page.locator(".agent-traffic").wait_for()
+        page.wait_for_timeout(1200)
+        if os.environ.get("E2E_SHOTS_DIR"):
+            page.screenshot(path=os.path.join(os.environ["E2E_SHOTS_DIR"], "agents.png"), full_page=True)
+        page.get_by_role("tab", name="Tokens").click()
+        page.get_by_role("button", name="Revoke").first.click()
+        page.get_by_role("button", name="Revoke now").click()
+        page.get_by_text("revoked", exact=True).first.wait_for()
+        assert not errors, errors
+        b.close()
