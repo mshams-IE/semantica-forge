@@ -25,9 +25,22 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | 2 Data sources | Connections, Helios data sources, schema browser, demo packs | ✅ DuckDB · 🧪 Impala |
 | 7 Demo: refinery | Seeded SAP PM, PI AF, PI archive, thresholds, document metadata; curated Ossie model; reference questions | ✅ |
 | Demo: telecom | Network intelligence pack | 🗓️ phase 3 |
-| 3 AI discovery | Harvest → profile → propose jobs, limits, cancel, resume | 🗓️ phase 2 |
-| 4 Relationship explorer | Interactive graph, lasso to product | 🗓️ phase 2 |
-| 5 Review studio | Evidence, rationale, risk, edit, regenerate, bulk accept, publish | 🗓️ phase 2 |
+| 3 AI discovery | Harvest → profile → propose with Helios as background jobs; objective and domain as trusted LLM context | ✅ (propose with a test double) · 🧪 with a real LLM |
+| | Resume from the last finished stage; cancel between stages; interrupted-job recovery | ✅ |
+| | Uncontrolled-scan guard: tables above the row limit are held until excluded or explicitly allowed | ✅ |
+| | Key scout: verifies keys and joins Helios's naming rules miss (SAP EQUNR/TPLNR/AUFNR, PI AF SAP_EQUNR), within a check budget | ✅ |
+| | Prompt-injection guard and call budget around the LLM; bounded retries | ✅ |
+| | Atlas glossary terms and Impala query history in harvest | 🧪 (Helios harvests them when the catalog or engine provides them) |
+| 4 Relationship explorer | Graph of datasets and joins from runs or published models; evidence panel (overlap, orphans, cardinality, origin) | ✅ |
+| | Search, evidence filter, suggested/rejected toggle, neighbourhood focus, minimap | ✅ |
+| | Lasso or Shift-select tables → new discovery scoped to them | ✅ |
+| | Business and ontology relationship layers; select → data product | 🗓️ phases 3 and 6 |
+| 5 Review studio | Evidence, rationale, risks, explicit-approval rules, alternatives, history with reviewer and time | ✅ |
+| | Accept, reject, edit, clear, notes, bulk-accept low-risk above a threshold | ✅ |
+| | Regenerate a dataset with the reviewer's business context | ✅ (test double) · 🧪 real LLM |
+| | Optimistic concurrency (409 on stale versions); separation-of-duties policy | ✅ |
+| | Publish through Helios's Publisher (validated Ossie, new revision) | ✅ |
+| | Compare semantic revisions | 🗓️ phase 3 (model registry) |
 | 7 Data product factory | ODCS v3 contracts, lifecycle, catalog | 🗓️ phase 3 |
 | 8 Model registry | Ossie inspection, validation, diff, rollback, import and export | 🗓️ phase 3 |
 | 9 Ask enterprise data | Grounded question → Helios compile → run as user → explain | 🗓️ phase 4 (Helios compiler already verified in tests) |

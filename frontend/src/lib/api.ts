@@ -77,3 +77,26 @@ export interface Sources {
   catalog: string | null;
 }
 export interface DemoPack { id: string; title: string; industry: string; description: string; installed: boolean; }
+
+// ---------------------------------------------------------------- phase 2
+export interface DiscoveryRun {
+  id: string; model_id: string; data_source_id: string; objective: string; domain: string; databases: string[]; tables: string[];
+  status: string; job_id: string | null; review_version: number; published_revision: string | null; created_by: string; created_at: string; updated_at: string | null;
+  summary: {
+    harvest?: { tables: number; columns: number; rows: number; glossary_terms: number; queries: number };
+    profile?: { relationships: number; suggested: number; rejected: number; keys: number; scout?: { relationships_added: number; primary_keys_added: string[]; pairs_checked: number } };
+    propose?: Record<string, Record<string, number>>;
+    held?: { reason: string; tables: string[]; limit: number };
+    awaiting?: string; published?: { revision: string; by: string; at: string };
+  };
+  job?: JobSummary;
+}
+export interface GraphNode { id: string; label: string; table: string; database: string; kind: string; rows: number | null; columns: { name: string; type: string; key: boolean; label?: string }[]; description: string; confidence: number | null; decision: string | null; layer: string; metrics?: string[]; }
+export interface GraphEdge { id: string; source: string; target: string; label: string; status: string; confidence: number | null; match_ratio: number | null; distinct_values?: number; unmatched?: number; origin: string; decision: string | null; cardinality: string; kind: string; }
+export interface Graph { source: { kind: string; id: string }; nodes: GraphNode[]; edges: GraphEdge[]; }
+export interface ReviewItem {
+  section: string; id: string; label: string; confidence: number; rationale: string | null; decision: string; note: string | null;
+  overrides: Record<string, unknown>; element: Record<string, unknown>; evidence: Record<string, unknown>; risks: string[];
+  explicit: boolean; bulk_eligible: boolean; editable: string[]; history: { decision: string; actor: string; at: string; note: string | null }[];
+}
+export interface ReviewState { run_id: string; model_id: string; version: number; status: string; published_revision: string | null; threshold: number; llm: Record<string, unknown>; counts: Record<string, Record<string, number>>; items: ReviewItem[]; pending_explicit: number; editors: string[]; }

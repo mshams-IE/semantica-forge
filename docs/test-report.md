@@ -1,4 +1,4 @@
-# Test report — phase 1 (2026-12-11)
+# Test report — phases 1–2 (2026-12-11)
 
 Environment: Linux, Python 3.13 (the AMP targets 3.11+), Helios 0.3.0 from PyPI, DuckDB 2.0.1,
 Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was available.
@@ -10,8 +10,16 @@ Node 22, headless Chrome. No Cloudera cluster, Atlas or inference endpoint was a
 | Unit (config precedence, secrets, Workbench detection, validation, AMP metadata) | 9 | ✅ 9 passed |
 | Integration (demo install → Ossie publish, overview from live state, Helios compile and run, refusals, restart persistence, LLM diagnostics) | 9 | ✅ 9 passed |
 | Security (fail-closed start-up, proxy secret, roles and audited denials, secret leakage in responses, audit and logs, headers, input validation, redaction) | 8 | ✅ 8 passed |
-| Browser end-to-end (demo install through the UI, all built pages, no console errors, keyboard skip link, theme persistence) | 1 | ✅ 1 passed |
-| **Total** | **27** | **✅ 27 passed** |
+| Discovery and review (no-LLM run with real evidence, key scout finds SAP↔PI join, full propose → review → publish, explicit-approval rules, bulk accept, 409 on stale versions, edit history, large-table guard and resume, role checks, input validation) | 5 | ✅ 5 passed |
+| Browser end-to-end (demo install, discovery run through the UI, graph rendering, all built pages, no console errors, keyboard skip link, theme persistence) | 1 | ✅ 1 passed |
+| **Total** | **32** | **✅ 32 passed** |
+
+**About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
+`tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
+Helios's prompts. It proves the plumbing (prompts carry the injection guard and the modeler's
+context; Helios accepts the output; review and publication work), not the quality of real AI
+proposals. The application never uses it. Quality of proposals with a real endpoint is
+**not yet tested** (needs Cloudera AI Inference or another OpenAI-compatible endpoint).
 
 Other checks: `ruff` clean · `tsc` strict clean · `pip-audit` on `requirements.lock`: 0
 known vulnerabilities · `npm audit --omit=dev`: 0 vulnerabilities · AMP flow simulated
@@ -45,4 +53,6 @@ but have **not** been executed against real services. Do not treat them as passe
 - PostgreSQL registry and application database
 - Offline install from a wheelhouse on an air-gapped runtime (`offline/` scripts are written but untested)
 
-Criteria 4–7, 9, 10, 13 and 19 belong to later phases.
+Phase 2 adds evidence for criteria 4 (schemas retrieved: DuckDB here, Impala 🧪), 5 (relationships verified against data),
+7 (edit, approve, reject) and 8 (publication through Helios's Publisher). Criterion 6 (a real LLM produces proposals) is
+🧪: wiring is tested with the double. Criteria 9, 10, 13 and 19 belong to later phases.

@@ -110,3 +110,40 @@ class Database:
             raise
         finally:
             s.close()
+
+
+class DiscoveryRun(Base):
+    """Semantic Forge's record of a Helios discovery run (the run documents themselves stay
+    in Helios's run store): objective, scope, stage status and the review's version."""
+    __tablename__ = "discovery_runs"
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)          # Helios run id
+    model_id: Mapped[str] = mapped_column(String(128), index=True)
+    data_source_id: Mapped[str] = mapped_column(String(128))
+    objective: Mapped[str] = mapped_column(Text, default="")
+    domain: Mapped[str] = mapped_column(String(200), default="")
+    databases: Mapped[list] = mapped_column(JSON, default=list)
+    tables: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(30), default="created")      # created|harvested|profiled|proposed|published|failed
+    job_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    summary: Mapped[dict] = mapped_column(JSON, default=dict)
+    review_version: Mapped[int] = mapped_column(Integer, default=0)
+    published_revision: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ReviewDecision(Base):
+    """Every decision a reviewer makes, with who and when (Helios's review keeps the latest
+    decision per element; this keeps the history)."""
+    __tablename__ = "review_decisions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("discovery_runs.id", ondelete="CASCADE"), index=True)
+    section: Mapped[str] = mapped_column(String(30))
+    element_id: Mapped[str] = mapped_column(String(400))
+    decision: Mapped[str] = mapped_column(String(20))          # accept|reject|edit|clear|regenerate|context
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    overrides: Mapped[dict] = mapped_column(JSON, default=dict)
+    actor: Mapped[str] = mapped_column(String(200))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    version: Mapped[int] = mapped_column(Integer)

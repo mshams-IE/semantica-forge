@@ -65,3 +65,29 @@ rebuild fails, the previous working runtime is kept.
   Semantic Forge will ship a clearly labelled LinkML extension (phase 6).
 - **MCP:** `helios-mcp` is local, single-user and stdio-only. Semantic Forge will host an
   authenticated streamable-HTTP MCP endpoint over Helios's tool registry (phase 5).
+
+## Discovery and review (phase 2)
+
+```
+Discovery job (resumable)                                   Helios run store (per run)
+  harvest  ── helios_model.Catalog.harvest ───────────────▶ harvest.json
+  guard    ── row-count policy: hold large tables
+  profile  ── helios_model.Profiler.profile ──────────────▶ profile.json
+  scout    ── Semantic Forge key scout (TableProfiler.measure_overlap) ─▶ profile.json (+ "scout": true)
+  propose  ── helios_model.Proposer + GuardedLLM ─────────▶ propose.json
+Review     ── Proposals.accept/reject/edit/clear + save_review ─▶ review.json
+Publish    ── helios_model.Publisher.publish ─────────────▶ Ossie artifact + registry revision
+```
+
+- **Key scout.** Helios 0.3.0 shortlists keys by name suffix (`_sk`, `_id`, `_key`). The scout adds
+  data-verified primary keys, but only for tables Helios found none for, and only one per table.
+  It also adds joins backed by name evidence (the same name, or one name containing the other)
+  and by measured value overlap ≥ 95%, using Helios's own overlap query. Data-only candidates go to
+  Helios's `suggested_relationships`, which the LLM judges. The number of checks is limited by policy.
+- **GuardedLLM** wraps Helios's client. It labels warehouse metadata as untrusted data, keeps the
+  modeler's objective in a separate trusted block, enforces a call budget and retries transient
+  errors with backoff. The LLM never writes SQL on the governed path: Helios compiles queries from approved definitions.
+- **Review.** Helios keeps the latest decision for each element. Semantic Forge adds a decision history,
+  a review version (stale writes get 409), risk rules (business metrics, ambiguous or orphan-key joins,
+  sensitive-looking fields, unknown column references and low confidence all need an explicit decision)
+  and separation of duties.

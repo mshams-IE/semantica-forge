@@ -63,7 +63,20 @@ def test_demo_flow_and_pages(server):
         assert page.get_by_text("Refinery Intelligence (demo)").count() >= 1
         page.get_by_role("button", name="Data products").click()
         assert "Owned, versioned products" in page.inner_text("main")
-        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/review", "Review studio")]:
+        # discovery without an LLM: harvest and profile run, the SAP-PI join is verified on the data
+        page.goto(server + "/discovery")
+        page.get_by_label("Database").select_option("refinery")
+        page.get_by_label("Model id").fill("refinery_e2e")
+        for t in ("sap_equi", "sap_aufk", "pi_af_element", "pi_point"):
+            page.locator("label.chip", has_text=t).first.click()
+        page.get_by_role("button", name="Start discovery").click()
+        page.get_by_text("Profiled with real evidence").wait_for(timeout=90000)
+        page.get_by_role("link", name="Explore graph").first.click()
+        page.locator(".tnode").first.wait_for()
+        assert page.locator(".tnode").count() == 4 and page.locator(".react-flow__edge").count() >= 3
+        page.goto(server + "/review")
+        page.get_by_text("Nothing to review yet").wait_for()
+        for path, heading in [("/admin", "Configuration center"), ("/setup", "Set up Semantic Forge"), ("/ontology", "Ontology studio")]:
             page.goto(server + path)
             page.get_by_role("heading", name=heading).wait_for()
         page.goto(server + "/admin")

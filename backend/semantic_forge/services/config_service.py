@@ -108,8 +108,10 @@ FIELDS: list[FieldSpec] = [
               help="A PEM file in the project. The launcher exports it as SSL_CERT_FILE and REQUESTS_CA_BUNDLE, so it applies after a restart."),
     # Governance policies (Semantic Forge's own)
     FieldSpec("policy.discovery.max_tables", "governance", "Max tables per discovery run", "int", default=50, minimum=1, maximum=2000),
-    FieldSpec("policy.discovery.profile_sample_rows", "governance", "Profiling sample rows per table", "int", default=100000, minimum=1000, maximum=50_000_000,
-              help="Upper bound Semantic Forge passes to profiling to avoid uncontrolled scans."),
+    FieldSpec("policy.discovery.max_profile_rows", "governance", "Max rows per table to profile", "int", default=50_000_000, minimum=1000, maximum=10_000_000_000,
+              help="Helios profiles whole tables (it does not sample in 0.3.0). Larger tables are held back until a modeler excludes them or explicitly allows the scan; point discovery at a curated view instead."),
+    FieldSpec("policy.discovery.max_overlap_checks", "governance", "Max key-overlap checks per run", "int", default=150, minimum=10, maximum=5000,
+              help="Bounds the key scout, which verifies relationships Helios's name rules miss (SAP-style column names)."),
     FieldSpec("policy.review.auto_accept_threshold", "governance", "Bulk-accept confidence threshold", "float", default=0.9, minimum=0.5, maximum=1.0,
               help="Confidence is evidence, not proof: critical metrics and ambiguous joins always need an explicit decision."),
     FieldSpec("policy.review.explicit_sections", "governance", "Always require explicit approval for", "list",

@@ -12,6 +12,9 @@ import DataSources from "./pages/DataSources";
 import Admin from "./pages/Admin";
 import Setup from "./pages/Setup";
 import Planned from "./pages/Planned";
+import Discovery from "./pages/Discovery";
+import Explorer from "./pages/Explorer";
+import Review from "./pages/Review";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,7 +26,10 @@ const queryClient = new QueryClient({
   },
 });
 
-const BUILT: Record<string, React.ReactElement> = { "/": <Overview />, "/sources": <DataSources />, "/admin": <Admin /> };
+const BUILT: Record<string, React.ReactElement> = {
+  "/": <Overview />, "/sources": <DataSources />, "/admin": <Admin />,
+  "/discovery": <Discovery />, "/explorer": <Explorer />, "/review": <Review />,
+};
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
