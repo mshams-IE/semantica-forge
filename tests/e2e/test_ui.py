@@ -90,5 +90,17 @@ def test_demo_flow_and_pages(server):
         page.evaluate("localStorage.setItem('sf-theme','light')")
         page.reload()
         assert page.evaluate("document.documentElement.dataset.theme") == "light"
+        # reduced motion: the animated flows are not rendered at all
+        ctx = b.new_context(reduced_motion="reduce", viewport={"width": 1440, "height": 900})
+        calm = ctx.new_page()
+        calm.goto(server + "/")
+        calm.get_by_role("heading", name="Your semantic estate").wait_for()
+        calm.wait_for_timeout(500)
+        assert calm.locator("animateMotion").count() == 0
+        page.goto(server + "/")
+        page.wait_for_timeout(800)
+        assert page.locator("animateMotion").count() > 0
+        page.goto(server + "/sources")
+        page.get_by_role("button", name="DuckDB demo: healthy").wait_for()
         b.close()
         assert errors == []

@@ -5,6 +5,7 @@ import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, UserRound } from "lucid
 import { api, type Me } from "../lib/api";
 import { CURRENT_PHASE, MODULES } from "../lib/modules";
 import { Logo } from "./ui";
+import { DataMesh } from "./DataMesh";
 
 function useTheme(): [string, () => void] {
   const [theme, setTheme] = useState(() => {
@@ -26,6 +27,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const groups = ["Overview", "Build", "Deliver", "Activate and govern"] as const;
 
   return (
+    <>
+    <DataMesh />
     <div className={`shell${collapsed ? " collapsed" : ""}${navOpen ? " nav-open" : ""}`}>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
@@ -37,7 +40,10 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="brand-sub">AI Data Product Studio</div>
           </div>
         </div>
-        <span className="muted" style={{ fontSize: 13 }}>Transform enterprise data into business knowledge.</span>
+        <div className="tagline">
+          <span>Transform enterprise data into business knowledge.</span>
+          <span className="steps">Discover · Understand · Connect · Govern · Activate</span>
+        </div>
         <div className="spacer" />
         {me.data && (
           <span className={`badge ${me.data.mode === "demo" ? "warn" : "ok"}`} title={me.data.mode === "demo" ? "Synthetic demo data; enterprise guarantees are off" : "Enterprise mode: verified identity, fail closed"}>
@@ -54,7 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className="faint" style={{ fontSize: 12 }}>{me.data.roles.filter((r) => r !== "consumer").join(" · ") || "consumer"}</span>
           </span>
         )}
-        <span className="powered">Powered by <b>CLOUDERA</b></span>
+        <PoweredBy />
       </header>
       <nav className="sidebar" aria-label="Modules">
         {groups.map((g) => (
@@ -79,6 +85,19 @@ export function Shell({ children }: { children: ReactNode }) {
         </button>
       </nav>
       <main className="main" id="main" tabIndex={-1}>{children}</main>
+    </div>
+    </>
+  );
+}
+
+/** "Powered by Cloudera". Drop the official wordmark at frontend/public/brand/cloudera-wordmark.svg
+ *  and it is used; otherwise the name is set in type. */
+function PoweredBy() {
+  const [logo, setLogo] = useState(true);
+  return (
+    <div className="powered" aria-label="Powered by Cloudera">
+      <span>Powered by</span>
+      {logo ? <img src="/brand/cloudera-wordmark.svg" alt="Cloudera" height={16} onError={() => setLogo(false)} /> : <b>CLOUDERA</b>}
     </div>
   );
 }

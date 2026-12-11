@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from semantic_forge.api.deps import identity, require, services
 from semantic_forge.security.identity import Identity, Role
 from semantic_forge.security.redaction import scrub_text
-from semantic_forge.services import estate
+from semantic_forge.services import estate, topology
 from semantic_forge.services.container import Services
 
 router = APIRouter(prefix="/api", tags=["sources"])
@@ -146,3 +146,8 @@ def install_pack(pack_id: str, rebuild: bool = False, ident: Identity = Depends(
 
     job_id = svc.jobs.submit("demo.install", {"pack": pack_id, "rebuild": rebuild}, ident.username, run)
     return {"job": job_id}
+
+
+@router.get("/connections")
+def connections(_: Identity = Depends(identity), svc: Services = Depends(services)) -> dict:
+    return topology.topology(svc)

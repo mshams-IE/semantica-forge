@@ -32,3 +32,15 @@ Change those in the project settings, not in the application.
 - Re-run any AMP step from the Jobs page; every step is idempotent.
 - Refresh demo data: the demo timestamps are anchored to the install date. Reinstall with
   `semantic-forge install-demo refinery --rebuild` to move them to today.
+
+## Branding
+
+The palette is aligned to the Cloudera look: signature orange on deep navy, with white and
+neutral grays. All brand values live in one file, `frontend/src/styles/brand.css`. They are close
+approximations, so replace them with the official values from your Cloudera brand portal. To show
+the official Cloudera wordmark in the top bar, add it as `frontend/public/brand/cloudera-wordmark.svg`.
+Until that file exists, the name is set in type. After either change, rebuild the UI (`npm run build`)
+and commit `backend/semantic_forge/static`.
+
+Motion: the data mesh background, the flowing architecture, the connection map and the animated
+relationships all stop when the operating system asks for reduced motion.

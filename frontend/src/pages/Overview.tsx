@@ -1,27 +1,13 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Database, Rocket } from "lucide-react";
 import { api, type Overview as OverviewData, type SetupStatus } from "../lib/api";
 import { Empty, ErrorState, Kpi, Loading, PageHead, StatusBadge, timeAgo } from "../components/ui";
-
-const LAYERS = [
-  { id: "physical", tag: "Physical data", color: "var(--layer-physical)",
-    text: "Iceberg tables in the lakehouse, queried through Impala. Ranger decides what each person may read. Nothing is copied." },
-  { id: "semantic", tag: "Semantic model", color: "var(--layer-semantic)",
-    text: "Helios proposes datasets, fields, verified joins and metrics; people review them; the result is published as Apache Ossie." },
-  { id: "ontology", tag: "Business ontology", color: "var(--layer-ontology)",
-    text: "Business concepts, synonyms and hierarchies mapped onto the semantic model (Ontology studio, planned for phase 6)." },
-  { id: "product", tag: "Data products", color: "var(--layer-product)",
-    text: "Owned, versioned products with contracts and service levels over approved semantics (Product factory, phase 3)." },
-  { id: "agent", tag: "AI agents", color: "var(--layer-agent)",
-    text: "Agents discover approved semantics through MCP; Helios compiles the SQL; the query runs as the person asking." },
-];
+import { LivingArchitecture } from "../components/LivingArchitecture";
 
 export default function Overview() {
   const q = useQuery({ queryKey: ["overview"], queryFn: () => api.get<OverviewData>("/api/overview"), refetchInterval: 15000 });
   const setup = useQuery({ queryKey: ["setup"], queryFn: () => api.get<SetupStatus>("/api/setup/status") });
-  const [layer, setLayer] = useState("semantic");
 
   if (q.isLoading) return <div className="page"><Loading lines={6} /></div>;
   if (q.error) return <div className="page"><ErrorState error={q.error} retry={() => q.refetch()} /></div>;
@@ -29,14 +15,6 @@ export default function Overview() {
   if (!d.available) return <div className="page"><ErrorState error={new Error(d.error ?? d.helios_error ?? "Helios is unavailable")} retry={() => q.refetch()} /></div>;
   const t = d.totals;
   const published = d.models.filter((m) => m.status === "published");
-  const counts: Record<string, string> = {
-    physical: `${d.data_sources.length}`, semantic: `${t.published_models}`, ontology: "—", product: "—", agent: `${d.query_stats.total}`,
-  };
-  const countLabel: Record<string, string> = {
-    physical: "data sources", semantic: "published models", ontology: "phase 6", product: "phase 3", agent: "governed queries",
-  };
-  const active = LAYERS.find((l) => l.id === layer)!;
-
   return (
     <div className="page">
       <PageHead eyebrow="Executive overview" title="Your semantic estate"
@@ -70,19 +48,11 @@ export default function Overview() {
         <div className="card-head">
           <h2 id="arch-title">From physical data to business knowledge</h2>
           <div className="spacer" />
-          <span className="faint" style={{ fontSize: 12 }}>Select a layer</span>
+          <span className="faint" style={{ fontSize: 12 }}>Live: flow follows real activity · select a stage</span>
         </div>
-        <div className="flow">
-          {LAYERS.map((l) => (
-            <button key={l.id} className="flow-node" aria-pressed={layer === l.id} onClick={() => setLayer(l.id)}
-              style={{ ["--layer" as string]: l.color }}>
-              <span className="tag">{l.tag}</span>
-              <span className="big">{counts[l.id]}</span>
-              <span className="faint" style={{ fontSize: 12 }}>{countLabel[l.id]}</span>
-            </button>
-          ))}
-        </div>
-        <p className="muted" style={{ marginTop: 16 }} aria-live="polite">{active.text}</p>
+        <LivingArchitecture stats={{ sources: d.data_sources.length, demoSources: d.data_sources.filter((x) => x.demo).length, datasets: t.datasets,
+          joins: t.relationships, metrics: t.metrics, models: t.published_models, coverage: d.semantic_coverage, queries: d.query_stats.total,
+          denied: d.query_stats.denied, products: null, agents: null }} />
       </section>
 
       <div className="grid two">

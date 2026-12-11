@@ -103,3 +103,13 @@ def test_llm_test_diagnoses_unreachable_endpoint(client):
                                                                    "llm.model": "x", "llm.timeout_seconds": 3}, "secrets": {}}).json()
     assert r["status"] == "failed"
     assert any(c["hint"] for c in r["checks"] if c["status"] == "failed")
+
+
+def test_connection_map_reports_state_without_secrets(client):
+    client.put("/api/admin/config", json={"values": {"llm.provider": "openai", "llm.base_url": "https://llm.example/v1", "llm.model": "m"},
+                                          "secrets": {"llm.api_key": "sk-map-secret-123"}})
+    r = client.get("/api/connections")
+    assert r.status_code == 200 and "sk-map-secret-123" not in r.text
+    nodes = {n["id"]: n for n in r.json()["nodes"]}
+    assert nodes["llm"]["configured"] and nodes["llm"]["host"] == "llm.example" and nodes["llm"]["status"] == "untested"
+    assert nodes["conn:default"]["status"] == "off" and nodes["registry"]["host"] == "embedded SQLite"

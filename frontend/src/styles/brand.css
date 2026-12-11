@@ -1,0 +1,18 @@
+/* Brand values, in one place.
+   Aligned to the Cloudera look (signature orange on deep navy, white and neutral grays).
+   These are close approximations: replace them with the official values from your
+   Cloudera brand portal; every component reads only these variables. */
+:root {
+  --brand-orange: #F96702;        /* primary accent: actions, highlights, data flow */
+  --brand-orange-bright: #FF8A33; /* glow and accent text on navy */
+  --brand-orange-deep: #C24F00;   /* accent text on white (AA contrast) */
+  --brand-ember: #FFB37A;         /* soft highlight */
+  --brand-navy-950: #050D1A;
+  --brand-navy-900: #08142A;
+  --brand-navy-800: #0D1D36;
+  --brand-navy-700: #132845;
+  --brand-navy-600: #1C3657;
+  --brand-slate-400: #8FA3BF;
+  --brand-white: #FFFFFF;
+  --font-display: "Inter Variable", system-ui, sans-serif;
+}

@@ -7,38 +7,69 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import dagre from "@dagrejs/dagre";
-import { KeyRound, Search, Sparkles } from "lucide-react";
+import { KeyRound, Orbit, Search, Sparkles, Workflow } from "lucide-react";
+import { FlowEdge, type FlowEdgeData } from "../components/FlowEdge";
 import { api, type DiscoveryRun, type Graph, type GraphEdge, type GraphNode, type ModelSummary } from "../lib/api";
 import { Empty, ErrorState, Loading, PageHead, StatusBadge } from "../components/ui";
 
 const KIND_COLOR: Record<string, string> = { fact: "var(--layer-product)", dimension: "var(--layer-semantic)", bridge: "var(--layer-ontology)", lookup: "var(--layer-physical)", other: "var(--layer-physical)" };
 
-type TableData = { node: GraphNode; dim: boolean; hit: boolean };
+type TableData = { node: GraphNode; dim: boolean; hit: boolean; vertical: boolean };
 
 function TableNode({ data, selected }: NodeProps<Node<TableData>>) {
   const n = data.node;
   const keys = n.columns.filter((c) => c.key);
   return (
     <div className={`tnode${selected ? " sel" : ""}${data.dim ? " dim" : ""}${data.hit ? " hit" : ""}`} style={{ ["--kind" as string]: KIND_COLOR[n.kind] ?? KIND_COLOR.other }}>
-      <Handle type="target" position={Position.Left} />
+      <Handle type="target" position={data.vertical ? Position.Top : Position.Left} />
       <div className="tnode-kind">{n.kind}{n.decision && n.decision !== "pending" ? ` · ${n.decision}` : ""}</div>
       <div className="tnode-name">{n.label}</div>
       <div className="tnode-meta mono">{n.table}{n.rows != null ? ` · ${n.rows.toLocaleString()} rows` : ""}</div>
       {keys.length > 0 && <div className="tnode-keys">{keys.slice(0, 3).map((k) => <span key={k.name}><KeyRound size={10} aria-hidden /> {k.name}</span>)}</div>}
-      <Handle type="source" position={Position.Right} />
+      <Handle type="source" position={data.vertical ? Position.Bottom : Position.Right} />
     </div>
   );
 }
 const nodeTypes = { table: TableNode };
+const edgeTypes = { flow: FlowEdge };
 
 function layout(g: Graph): Record<string, { x: number; y: number }> {
   const d = new dagre.graphlib.Graph();
-  d.setGraph({ rankdir: "LR", nodesep: 28, ranksep: 110 });
+  d.setGraph({ rankdir: "TB", nodesep: 60, ranksep: 90 });
   d.setDefaultEdgeLabel(() => ({}));
   g.nodes.forEach((n) => d.setNode(n.id, { width: 230, height: 96 }));
   g.edges.forEach((e) => d.setEdge(e.source, e.target));
   dagre.layout(d);
   return Object.fromEntries(g.nodes.map((n) => { const p = d.node(n.id); return [n.id, { x: p.x - 115, y: p.y - 48 }]; }));
+}
+
+/** Radial layout: the most connected dataset at the centre, the rest in rings by distance. */
+function constellation(g: Graph): Record<string, { x: number; y: number }> {
+  const deg: Record<string, number> = {};
+  g.edges.forEach((e) => { deg[e.source] = (deg[e.source] ?? 0) + 1; deg[e.target] = (deg[e.target] ?? 0) + 1; });
+  const hub = [...g.nodes].sort((a, b) => (deg[b.id] ?? 0) - (deg[a.id] ?? 0))[0]?.id;
+  const dist: Record<string, number> = { [hub]: 0 };
+  const queue = [hub];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    g.edges.forEach((e) => {
+      const nb = e.source === cur ? e.target : e.target === cur ? e.source : null;
+      if (nb && dist[nb] === undefined) { dist[nb] = dist[cur] + 1; queue.push(nb); }
+    });
+  }
+  const maxd = Math.max(0, ...Object.values(dist));
+  g.nodes.forEach((n) => { if (dist[n.id] === undefined) dist[n.id] = maxd + 1; });
+  const rings: Record<number, string[]> = {};
+  g.nodes.forEach((n) => { (rings[dist[n.id]] ??= []).push(n.id); });
+  const out: Record<string, { x: number; y: number }> = {};
+  Object.entries(rings).forEach(([r, ids]) => {
+    const radius = Number(r) * 300;
+    ids.forEach((id, i) => {
+      const a = (i / ids.length) * Math.PI * 2 + Number(r) * 0.6;
+      out[id] = { x: Math.cos(a) * radius * 1.25 - 115, y: Math.sin(a) * radius * 0.8 - 48 };
+    });
+  });
+  return out;
 }
 
 function edgeStyle(e: GraphEdge): Partial<Edge> {
@@ -59,8 +90,11 @@ function Canvas({ graph, onPickTables }: { graph: Graph; onPickTables: (ids: str
   const [showWeak, setShowWeak] = useState(true);
   const [focus, setFocus] = useState<{ kind: "node" | "edge"; id: string } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [mode, setMode] = useState<"flow" | "constellation">("flow");
   const rf = useReactFlow();
-  const pos = useMemo(() => layout(graph), [graph]);
+  const reduce = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const pos = useMemo(() => (mode === "flow" ? layout(graph) : constellation(graph)), [graph, mode]);
+  useEffect(() => { const t = setTimeout(() => rf.fitView({ padding: 0.14, duration: 500 }), 30); return () => clearTimeout(t); }, [mode, rf]);
   const q = query.trim().toLowerCase();
   const visibleEdges = graph.edges.filter((e) => (showWeak || (e.status !== "suggested" && e.origin !== "LLM rejected")) && ((e.match_ratio ?? e.confidence ?? 1) >= minConf));
   const neighbours = useMemo(() => {
@@ -71,13 +105,23 @@ function Canvas({ graph, onPickTables }: { graph: Graph; onPickTables: (ids: str
   }, [focus, visibleEdges]);
   const nodes: Node<TableData>[] = graph.nodes.map((n) => ({
     id: n.id, type: "table", position: pos[n.id], selected: selected.includes(n.id),
-    data: { node: n, dim: neighbours ? !neighbours.has(n.id) : false,
+    data: { node: n, vertical: mode === "flow", dim: neighbours ? !neighbours.has(n.id) : false,
             hit: !!q && (n.label.toLowerCase().includes(q) || n.table.toLowerCase().includes(q) || n.columns.some((c) => c.name.toLowerCase().includes(q))) },
   }));
-  const edges: Edge[] = visibleEdges.map((e) => ({
-    id: e.id, source: e.source, target: e.target, label: `${e.label}${e.match_ratio != null ? ` · ${Math.round(e.match_ratio * 100)}%` : ""}`,
-    animated: focus?.kind === "edge" && focus.id === e.id, ...edgeStyle(e),
-  }));
+  const edges: Edge<FlowEdgeData>[] = visibleEdges.map((e) => {
+    const st = edgeStyle(e);
+    const color = String((st.style as { stroke: string }).stroke);
+    const ratio = e.match_ratio ?? e.confidence ?? 0.5;
+    const focused = (focus?.kind === "edge" && focus.id === e.id) || (focus?.kind === "node" && (e.source === focus.id || e.target === focus.id));
+    const dim = !!neighbours && !(neighbours.has(e.source) && neighbours.has(e.target));
+    return {
+      id: e.id, source: e.source, target: e.target, type: "flow", markerEnd: st.markerEnd,
+      data: { color, weight: Number((st.style as { strokeWidth: number }).strokeWidth), dashed: !!(st.style as { strokeDasharray?: string }).strokeDasharray,
+              particles: e.decision === "reject" || e.origin === "LLM rejected" ? 0 : Math.max(1, Math.round(ratio * 4)),
+              orphans: e.unmatched ?? 0, label: e.label, pill: e.match_ratio != null ? `${Math.round(e.match_ratio * 100)}%` : e.cardinality.replace(/_/g, " "),
+              focused, dim, reduce },
+    };
+  });
   const fNode = focus?.kind === "node" ? graph.nodes.find((n) => n.id === focus.id) : null;
   const fEdge = focus?.kind === "edge" ? graph.edges.find((e) => e.id === focus.id) : null;
   const onSel = useCallback(({ nodes: ns }: { nodes: Node[] }) => setSelected(ns.map((n) => n.id)), []);
@@ -89,12 +133,16 @@ function Canvas({ graph, onPickTables }: { graph: Graph; onPickTables: (ids: str
         <label className="search"><Search size={15} aria-hidden /><input aria-label="Search tables and columns" placeholder="Search tables and columns" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         <label className="row" style={{ gap: 8, fontSize: 13 }}>Min. evidence <input type="range" min={0} max={1} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} aria-label="Minimum overlap or confidence" /> <span className="mono">{Math.round(minConf * 100)}%</span></label>
         <label className="check" style={{ fontSize: 13 }}><input type="checkbox" checked={showWeak} onChange={(e) => setShowWeak(e.target.checked)} /> Show suggested and rejected</label>
+        <div className="seg" role="group" aria-label="Layout">
+          <button className={mode === "flow" ? "on" : ""} aria-pressed={mode === "flow"} onClick={() => setMode("flow")}><Workflow size={14} /> Flow</button>
+          <button className={mode === "constellation" ? "on" : ""} aria-pressed={mode === "constellation"} onClick={() => setMode("constellation")}><Orbit size={14} /> Constellation</button>
+        </div>
         <div className="spacer" />
         <div className="legend"><span><i style={{ background: "var(--layer-product)" }} />fact</span><span><i style={{ background: "var(--layer-semantic)" }} />dimension</span><span><i className="line" style={{ background: "var(--layer-semantic)" }} />verified join</span><span><i className="line" style={{ background: "var(--accent)" }} />key scout</span><span><i className="line dashed" />suggested</span></div>
       </div>
       <div className="explorer-body">
         <div className="flow-wrap" aria-label="Relationship graph. Use Tab to reach the detail panel.">
-          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.06, maxZoom: 1.15 }} minZoom={0.2} proOptions={{ hideAttribution: true }}
+          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{ padding: 0.14, maxZoom: 1.2 }} minZoom={0.2} proOptions={{ hideAttribution: true }}
             onNodeClick={(_, n) => setFocus({ kind: "node", id: n.id })} onEdgeClick={(_, e) => setFocus({ kind: "edge", id: e.id })}
             onPaneClick={() => setFocus(null)} onSelectionChange={onSel} selectionOnDrag panOnDrag={[1, 2]} multiSelectionKeyCode="Shift">
             <Background gap={24} color="var(--border)" />

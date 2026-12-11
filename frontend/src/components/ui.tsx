@@ -1,15 +1,19 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, Inbox, Lock, RefreshCw, XCircle } from "lucide-react";
 import { ApiError, type Check } from "../lib/api";
 
-export function Logo({ size = 30 }: { size?: number }) {
-  // An isometric facet: three planes of raw data forged into one structure, joined at a core.
+export function Logo({ size = 34 }: { size?: number }) {
+  // A hexagon of six data nodes joined to one core: scattered sources forged into one structure.
+  const pts = [[20, 3.5], [34.3, 11.75], [34.3, 28.25], [20, 36.5], [5.7, 28.25], [5.7, 11.75]];
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="Semantic Forge">
-      <path d="M20 3 35 11.5v17L20 37 5 28.5v-17Z" fill="none" stroke="var(--accent)" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M20 20 35 11.5M20 20 5 11.5M20 20v17" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M20 9.5 27.5 13.8 20 18 12.5 13.8Z" fill="var(--accent)" opacity=".9" />
-      <circle cx="20" cy="20" r="3.2" fill="var(--bg)" stroke="var(--accent)" strokeWidth="2" />
+    <svg width={size} height={size} viewBox="0 0 40 40" role="img" aria-label="Semantic Forge" className="logo">
+      <defs>
+        <radialGradient id="sf-core" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="var(--brand-ember)" /><stop offset="1" stopColor="var(--brand-orange)" /></radialGradient>
+      </defs>
+      <path d={`M${pts.map((p) => p.join(" ")).join(" L")}Z`} fill="none" stroke="var(--brand-orange)" strokeWidth="2" strokeLinejoin="round" />
+      {pts.map(([x, y], i) => <line key={i} x1="20" y1="20" x2={x} y2={y} stroke="var(--brand-orange)" strokeWidth="1.4" opacity={i % 2 ? 0.55 : 1} />)}
+      {pts.map(([x, y], i) => <circle key={`n${i}`} cx={x} cy={y} r="2.6" fill="var(--bg)" stroke="var(--brand-orange)" strokeWidth="1.8" />)}
+      <circle cx="20" cy="20" r="4.4" fill="url(#sf-core)" className="logo-core" />
     </svg>
   );
 }
@@ -108,11 +112,30 @@ export function ChecksList({ checks }: { checks: Check[] }) {
   );
 }
 
+/** Numbers count up when they first appear or change (instant with reduced motion). */
+export function CountUp({ to }: { to: number }) {
+  const [v, setV] = useState(to);
+  const from = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(to); return; }
+    const start = performance.now(), a = from.current, dur = 900;
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+      setV(Math.round(a + (to - a) * e));
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = to;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{v.toLocaleString()}</>;
+}
+
 export function Kpi({ label, value, sub, meter }: { label: string; value: ReactNode; sub?: ReactNode; meter?: number | null }) {
   return (
     <div className="card kpi">
       <span className="label">{label}</span>
-      <span className="value">{value}</span>
+      <span className="value">{typeof value === "number" ? <CountUp to={value} /> : value}</span>
       {meter != null && <div className="meter" aria-hidden><span style={{ width: `${Math.round(meter * 100)}%` }} /></div>}
       {sub && <span className="sub">{sub}</span>}
     </div>

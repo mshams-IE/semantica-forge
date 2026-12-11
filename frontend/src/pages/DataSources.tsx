@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Database, FlaskConical, Table2 } from "lucide-react";
 import { api, type DemoPack, type JobSummary, type Sources } from "../lib/api";
 import { Empty, ErrorState, Loading, PageHead, StatusBadge, useToast } from "../components/ui";
+import { ConnectionMap } from "../components/ConnectionMap";
 
 export function useJob(id: string | null, onDone?: (j: JobSummary) => void) {
   const q = useQuery({
@@ -65,6 +66,10 @@ export default function DataSources() {
         Engines come from Helios plugins: Impala for Cloudera Data Warehouse (Iceberg tables), DuckDB for demo packs. Schema
         browsing runs as the service identity, so it is limited to modelers and reviewers.
       </PageHead>
+      <section className="card" aria-labelledby="map-title">
+        <div className="card-head"><h2 id="map-title">Connection map</h2></div>
+        <ConnectionMap />
+      </section>
       {q.isLoading ? <Loading /> : q.error ? <ErrorState error={q.error} retry={() => q.refetch()} /> : (
         <>
           <section className="card flush">
