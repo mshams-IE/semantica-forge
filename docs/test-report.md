@@ -1,9 +1,9 @@
-# Test report — all phases (2026-12-11)
+# Test report — all phases (2026-12-12)
 
 Environments:
 
-- **Main run:** Linux with Python 3.13, Helios 0.3.0 from PyPI, DuckDB 2.0.1, Node 22 and headless Chrome. All 78 tests passed.
-- **Workbench runtime check:** Python 3.11. The 73 non-browser tests also passed there, installed from the offline wheelhouse.
+- **Main run:** Linux with Python 3.13, Helios 0.3.0 from PyPI, DuckDB 2.0.1, Node 22 and headless Chrome. All 116 tests passed.
+- **Workbench runtime check:** Python 3.11. All 110 non-browser tests also passed there (environment originally built from the offline wheelhouse).
 
 No Cloudera cluster, Atlas or inference endpoint was available.
 
@@ -11,21 +11,22 @@ No Cloudera cluster, Atlas or inference endpoint was available.
 
 | Suite | File | Tests | Result |
 |---|---|---|---|
-| Unit: config precedence, secrets, Workbench detection, validation, AMP metadata | `test_config_service.py`, `test_amp_metadata.py` | 9 | ✅ |
+| Unit: configuration precedence, secrets and passphrase keys, Workbench detection, validation | `tests/unit/test_config_service.py` | 12 | ✅ |
+| Unit: AMP metadata, one setup job, bootstrap-only variables, kernel compatibility | `tests/unit/test_amp_metadata.py` | 4 | ✅ |
+| Unit: air-gap package source detection and wheelhouse validation | `tests/unit/test_install_source.py` | 7 | ✅ |
+| Unit: ODCS v3, every quality-rule kind yields a valid contract | `tests/unit/test_contracts.py` | 1 | ✅ |
 | Foundation: demo install, Ossie publish, Helios compile and run, refusals, restart persistence, diagnostics, connection map, telecom | `test_demo_and_helios.py` | 11 | ✅ |
-| Security: fail-closed start, proxy secret, roles and audited denials, no secrets in responses or logs, headers, input validation | `test_security.py` | 8 | ✅ |
+| Security: fail-closed start, proxy secret, roles and audited denials, no secrets in responses or logs, headers, input validation | `test_security.py` | 10 | ✅ |
+| Security: Workbench sign-in, deployer as admin, no silent fallback outside demo mode | `test_workbench_auth.py` | 6 | ✅ |
 | Discovery and review | `test_discovery_review.py` | 5 | ✅ |
-| Registry and data products | `test_registry_products.py` | 5 | ✅ |
+| Registry and data products, including the seeded second revision | `test_registry_products.py` | 5 | ✅ |
 | Ask enterprise data | `test_ask.py` | 9 | ✅ |
+| Answer correctness: numeric ranking in SQL, ascending "lowest", exact top N, value and time-window filters, every suggestion chip, both reference suites, partial answers, answer → product, seeded demo content, one coverage definition, live MCP node | `test_answer_correctness.py` | 14 | ✅ |
 | Authenticated MCP, including the official MCP SDK client | `test_mcp.py` | 10 | ✅ |
 | Ontology studio and document intelligence | `test_knowledge.py` | 8 | ✅ |
 | Governance: evaluations, drift, quality, traces, retention, backup and offline restore | `test_governance.py` | 8 | ✅ |
-| Browser end to end: demo flow, Ask, agent center, ontology and documents, governance (no console errors) | `tests/e2e/test_ui.py` | 5 | ✅ |
-| Air-gap package source detection and wheelhouse validation | `tests/unit/test_install_source.py` | 7 | ✅ |
-| AMP: one setup job, bootstrap-only variables | `tests/unit/test_amp_metadata.py` | +1 | ✅ |
-| Guided demo: both tours end to end in the browser (live Ask, refusal, documents, presenter notes, keyboard) | `test_ui.py` | +1 | ✅ |
-| AMP kernel compatibility (no `__file__`, child-process server), blank variables | unit | +3 | ✅ |
-| **Total** | | **90** | **✅ 90 passed** |
+| Browser end to end: demo flow, Ask, agent center, ontology and documents, governance, both guided tours (no console errors) | `tests/e2e/test_ui.py` | 6 | ✅ |
+| **Total** | | **116** | **✅ 116 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
@@ -143,9 +144,12 @@ snippets, run the tester, open the catalog and monitoring, and revoke. No consol
   - A tampered archive is refused on checksum.
 - **Roles:** consumers cannot back up, prune, read traces or scan drift.
 
-Honest evaluation result, keyword planner (no LLM): **3 of 5** reference questions correct. The other two need filters or time
-windows (pumps only, last 7 days) that the keyword planner states it does not apply. That assumption is shown on every answer.
-Accuracy with a real LLM planner is 🧪.
+Evaluation result, deterministic planner (no LLM): **5 of 5** reference questions correct on both packs (it was 3 of 5
+before the planner learned values and time windows). All 10 suggestion chips are answered with rows and checked by tests.
+Questions outside the approved model are still refused. Accuracy with a real LLM planner is 🧪.
+
+**Bug found and fixed while seeding the demo:** a `row_count_min` quality rule produced an invalid ODCS v3 contract
+(`mustBeGreaterThanOrEqualTo` instead of `mustBeGreaterOrEqualTo`), which blocked publication of any product using it.
 
 `tests/e2e/test_ui.py::test_governance_evaluation_drift_traces_and_backup` runs an evaluation, a drift scan, the traces, the approval trail,
 the trust gauges and a backup download in the browser.

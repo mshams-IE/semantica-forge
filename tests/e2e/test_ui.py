@@ -76,7 +76,7 @@ def test_demo_flow_and_pages(server):
         page.locator(".react-flow__edge").nth(2).wait_for(timeout=15000)   # edges render just after the nodes
         assert page.locator(".tnode").count() == 4 and page.locator(".react-flow__edge").count() >= 3
         page.goto(server + "/review")
-        page.get_by_text("Nothing to review yet").wait_for()
+        page.get_by_text("No discovery proposals to review").wait_for()
         # data product from the workbench, then the registry
         page.goto(server + "/products?new=1")
         page.get_by_label("Product id").fill("e2e-product")

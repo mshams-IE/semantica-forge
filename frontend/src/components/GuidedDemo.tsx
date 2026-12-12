@@ -33,7 +33,10 @@ function useRect(selectors: string[] | undefined, deps: unknown[]): DOMRect | nu
     const started = performance.now();
     const tick = () => {
       const el = findTarget(selectors);
-      if (el && !scrolled) { el.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" }); scrolled = true; }
+      if (el && !scrolled) {   // a tall target scrolls to its top, leaving room for the card below or beside it
+        el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.6 ? "start" : "center", behavior: reduceMotion() ? "auto" : "smooth" });
+        scrolled = true;
+      }
       const r = el?.getBoundingClientRect() ?? null;
       setRect((old) => (old && r && Math.abs(old.x - r.x) < 0.5 && Math.abs(old.y - r.y) < 0.5 && Math.abs(old.width - r.width) < 0.5 && Math.abs(old.height - r.height) < 0.5) ? old : r);
       if (el || performance.now() - started < 6000) raf = requestAnimationFrame(tick);
@@ -64,14 +67,22 @@ function Spotlight({ rect }: { rect: DOMRect | null }) {
 
 function place(rect: DOMRect | null, cardW: number, cardH: number): React.CSSProperties {
   const w = window.innerWidth, h = window.innerHeight, gap = 18, m = 14;
-  if (!rect || w < 720) return { left: Math.max(m, (w - cardW) / 2), top: Math.max(m, (h - cardH) / 2) };
+  const cw = Math.min(cardW, w - 2 * m);
+  if (!rect) return { left: Math.max(m, (w - cw) / 2), top: Math.max(m, (h - cardH) / 2) };
   const clampY = (y: number) => Math.min(Math.max(m, y), h - cardH - m);
-  const clampX = (x: number) => Math.min(Math.max(m, x), w - cardW - m);
-  if (rect.right + gap + cardW < w - m) return { left: rect.right + gap, top: clampY(rect.top + rect.height / 2 - cardH / 2) };
-  if (rect.left - gap - cardW > m) return { left: rect.left - gap - cardW, top: clampY(rect.top + rect.height / 2 - cardH / 2) };
-  if (rect.bottom + gap + cardH < h - m) return { left: clampX(rect.left + rect.width / 2 - cardW / 2), top: rect.bottom + gap };
-  if (rect.top - gap - cardH > m) return { left: clampX(rect.left + rect.width / 2 - cardW / 2), top: rect.top - gap - cardH };
-  return { left: w - cardW - m, top: h - cardH - m };   // target fills the screen: dock bottom-right
+  const clampX = (x: number) => Math.min(Math.max(m, x), w - cw - m);
+  const midY = rect.top + rect.height / 2 - cardH / 2, midX = rect.left + rect.width / 2 - cw / 2;
+  // beside, below, above, then the four corners; the first that leaves the target uncovered wins,
+  // otherwise the one that covers the least of it
+  const candidates = [
+    { left: rect.right + gap, top: clampY(midY) }, { left: rect.left - gap - cw, top: clampY(midY) },
+    { left: clampX(midX), top: rect.bottom + gap }, { left: clampX(midX), top: rect.top - gap - cardH },
+    { left: w - cw - m, top: h - cardH - m }, { left: m, top: h - cardH - m }, { left: w - cw - m, top: m + 60 }, { left: m, top: m + 60 },
+  ].filter((c) => c.left >= m - 0.5 && c.top >= m - 0.5 && c.left + cw <= w - m + 0.5 && c.top + cardH <= h - m + 0.5);
+  const covered = (c: { left: number; top: number }) =>
+    Math.max(0, Math.min(c.left + cw, rect.right) - Math.max(c.left, rect.left)) * Math.max(0, Math.min(c.top + cardH, rect.bottom) - Math.max(c.top, rect.top));
+  const best = candidates.find((c) => covered(c) === 0) ?? candidates.sort((x, y) => covered(x) - covered(y))[0];
+  return best ? { ...best, maxWidth: w - 2 * m } : { left: m, top: h - cardH - m, maxWidth: w - 2 * m };
 }
 
 function useElapsed(on: boolean) {

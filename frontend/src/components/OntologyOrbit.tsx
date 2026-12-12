@@ -35,6 +35,13 @@ export function OntologyOrbit({ view, selected, onSelect }: { view: OntoView; se
     return pos;
   }, [view, cx, cy]);
   const focus = hover ?? selected;
+  // a ring whose labels would collide shows them only for the focused neighbourhood
+  const crowded = useMemo(() => {
+    const per = new Map<number, number>();
+    layout.forEach((p) => per.set(p.depth, (per.get(p.depth) ?? 0) + 1));
+    const rad = [0, 120, 235, 335, 385];
+    return new Set([...per].filter(([d, n]) => d > 0 && n * 115 > 2 * Math.PI * rad[Math.min(d, 4)]).map(([d]) => d));
+  }, [layout]);
   const related = useMemo(() => {
     if (!focus) return null;
     const s = new Set([focus]);
@@ -76,7 +83,14 @@ export function OntologyOrbit({ view, selected, onSelect }: { view: OntoView; se
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSelect(c.name); }}>
             {c.mapped_to && <circle r={p.r + 6} className="mapped-halo" style={{ stroke: col }} />}
             <circle r={p.r} fill={c.layer === "core" ? "var(--surface-3)" : col} fillOpacity={c.layer === "core" ? 1 : 0.22} stroke={col} strokeWidth={c.abstract ? 1.2 : 2} strokeDasharray={c.abstract ? "3 3" : undefined} />
-            <text y={p.r + 13} textAnchor="middle" className="orbit-label">{c.name}</text>
+            {(() => {
+              const inFocus = related?.has(c.name) || selected === c.name;
+              if ((related && !inFocus) || (crowded.has(p.depth) && !inFocus)) return null;
+              if (p.depth === 0) return <text y={p.r + 15} textAnchor="middle" className="orbit-label">{c.name}</text>;
+              const a = Math.atan2(p.y - cy, p.x - cx), cos = Math.cos(a), off = p.r + 7;
+              return <text x={cos * off} y={Math.sin(a) * off + 4} textAnchor={cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle"}
+                dy={Math.abs(cos) <= 0.25 ? (Math.sin(a) > 0 ? 8 : -4) : 0} className="orbit-label">{c.name}</text>;
+            })()}
           </g>);
       })}
     </svg>

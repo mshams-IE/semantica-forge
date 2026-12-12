@@ -3,6 +3,8 @@ state and the outcome of its most recent connection test. Cheap to compute: no n
 calls are made here (tests run only when someone presses Test)."""
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from typing import Any
 from urllib.parse import urlparse
 
@@ -54,8 +56,24 @@ def topology(svc) -> dict[str, Any]:  # noqa: ANN001
                   "host": "PostgreSQL" if s.registry_url and s.registry_url.get_secret_value().startswith("postgres") else "embedded SQLite",
                   "status": {"healthy": "ok", "degraded": "warning"}.get(h.get("status"), "failed"), "last_test": None,
                   "test": "storage", "role": f"{h.get('model_count', 0)} published model(s), Ossie artifacts", "models": h.get("model_count", 0)})
-    nodes.append({"id": "mcp", "kind": "agents", "label": "Agents (MCP)", "configured": False, "host": None, "status": "planned",
-                  "last_test": None, "test": None, "role": "Authenticated MCP endpoint (phase 5)"})
+    nodes.append(_mcp_node(svc))
     queries = svc.audit.counts("helios.run_query")
     return {"hub": {"label": "Semantic Forge", "helios": svc.helios.health().get("version"), "mode": svc.app.mode.value},
             "nodes": nodes, "activity": {"queries": queries, "denied": svc.audit.counts("helios.run_query", "denied")}}
+
+
+def _mcp_node(svc) -> dict:  # noqa: ANN001
+    """The agent endpoint as it is configured now: enabled by policy, live tokens, recent calls."""
+    from sqlalchemy import func, select
+
+    from semantic_forge.db import ApiToken
+    enabled = bool(svc.config.policy("policy.mcp.enabled"))
+    now = datetime.now(UTC)
+    with svc.db.session() as s:
+        live = int(s.scalar(select(func.count(ApiToken.id)).where(ApiToken.revoked_at.is_(None), ApiToken.expires_at > now)) or 0)
+    calls, denied = svc.audit.counts("mcp.call."), svc.audit.counts("mcp.call.", "denied") + svc.audit.counts("mcp.auth", "denied")
+    status = "off" if not enabled else ("ok" if live else "untested")
+    role = (f"/mcp with per-agent tokens · {live} live token{'' if live == 1 else 's'} · {calls} call{'' if calls == 1 else 's'}"
+            + (f" · {denied} denied" if denied else "")) if enabled else "Disabled by policy (Admin → Governance policies)"
+    return {"id": "mcp", "kind": "agents", "label": "Agents (MCP)", "configured": enabled, "host": "/mcp" if enabled else None,
+            "status": status, "last_test": None, "test": None, "role": role, "tokens": live, "calls": calls}

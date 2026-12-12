@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, UserRound } from "lucide-react";
 import { api, type Me } from "../lib/api";
@@ -21,7 +21,16 @@ function useTheme(): [string, () => void] {
 
 export function Shell({ children }: { children: ReactNode }) {
   const [theme, toggleTheme] = useTheme();
-  const [collapsed, setCollapsed] = useState(false);
+  // narrow windows (laptops with a side panel, projectors) start with the icon rail; the user's choice wins afterwards
+  const narrow = () => typeof window !== "undefined" && window.matchMedia("(max-width: 1100px)").matches;
+  const [collapsed, setCollapsed] = useState(narrow);
+  const calm = useLocation().pathname !== "/";            // continuous ambient motion belongs to the Overview only
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1100px)");
+    const on = (e: MediaQueryListEvent) => setCollapsed(e.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [navOpen, setNavOpen] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/api/me") });
   const isAdmin = me.data?.roles.includes("admin");
@@ -30,7 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
     <DataMesh />
-    <div className={`shell${collapsed ? " collapsed" : ""}${navOpen ? " nav-open" : ""}`}>
+    <div className={`shell${collapsed ? " collapsed" : ""}${navOpen ? " nav-open" : ""}${calm ? " calm" : ""}`}>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
         <button aria-label="Open navigation" onClick={() => setNavOpen((o) => !o)} className="btn ghost icon-btn nav-toggle"><Menu size={18} /></button>
@@ -58,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {me.data && (
           <span className="row" style={{ gap: 8 }} title={Object.values(me.data.role_labels).join(", ")}>
             <UserRound size={18} aria-hidden />
-            <span style={{ fontWeight: 550 }}>{me.data.username}</span>
+            <span style={{ fontWeight: 550, whiteSpace: "nowrap" }}>{me.data.username}</span>
             <span className="faint" style={{ fontSize: 12 }}>{me.data.roles.filter((r) => r !== "consumer").join(" · ") || "consumer"}</span>
           </span>
         )}

@@ -16,6 +16,15 @@ exceptions. Select a layer in *From physical data to business knowledge* to see 
 sources that use them, a schema browser (databases → tables → columns) and demo packs.
 Schema browsing needs the modeler or reviewer role.
 
+**Demo packs** open with content in every module: two data products per pack (one published with a contract,
+quality rules and a pinned model revision; one waiting in review), a second model revision so the registry's
+diff and rollback have history, and a reference evaluation, a schema-drift scan and quality checks already run.
+The approvals are made by two labelled demo users, `demo-modeler` and `demo-reviewer`, so separation of duties is
+visible in the approval trail.
+
+**Semantic coverage** means the same everywhere: the share of fields that carry an approved business description.
+Ontology mapping is reported separately, per model, on Governance and trust.
+
 **Modules marked "planned"** open a page that says which phase delivers them. They do not
 show simulated screens.
 
@@ -71,9 +80,19 @@ an earlier one to roll back. Queries and agents switch to it immediately, and th
 Open **Ask enterprise data**, type a question in business terms, and optionally scope it to one data product or model.
 
 1. Semantic Forge searches the approved semantics of each published model (or only the product's metrics and datasets) and picks the best match.
-2. A planner turns the question into metrics, dimensions and filters. Without an LLM it uses names and labels (“overdue work order count by production unit name”); with an LLM configured it can interpret freer wording. Every name the planner returns is checked against the approved model. Anything invented is refused.
-3. Helios compiles the SQL, and the warehouse runs it **as you**, with the row limit and timeout from the query policy.
-4. The answer shows the chart, rows, the definitions used, the physical tables, the join path, the model revision and the identity it ran as. **Show the SQL** reveals every compiled statement.
+2. A planner turns the question into metrics, dimensions, filters and a sort order. Without an LLM, the **deterministic planner** reads them from the approved model and the data: metric names, descriptions and synonyms; "by", "per", "which" and "top N"; values it finds in low-cardinality fields (“pumps” → `Equipment type = PUMP`, read as you); and time windows such as “last 7 days” or “this quarter” on the fact's time field. “Lowest” sorts ascending. With an LLM configured it can interpret freer wording. Every name the planner returns is checked against the approved model. Anything invented is refused.
+3. Helios compiles the SQL, and the warehouse runs it **as you**, with the row limit and timeout from the query policy. Ranking happens in the database before the limit, so “top 5” is exactly the first five of the full ranking.
+4. The answer shows a one-line reading of what was answered, the chart and rows with business labels, and **Why trust this**: the definitions used, the physical tables, the join path, the model revision and the identity it ran as. **Show the SQL** reveals every compiled statement.
+
+**Partly answered.** If some words in the question could not be applied (a vendor the model has no field for, a time
+window on a metric with no time field), the answer is marked **Partly answered**. A banner shows what was answered and
+lists what was not applied, so a number is never presented as more specific than it is. **Rephrase** puts the question back
+in the box.
+
+**Package as data product.** Any answer can become a draft data product in one click. It carries the metrics, the datasets the
+answer used, the filters, the question as an example, and starter quality rules (not-null on each grouping field, a minimum row
+count). A product made from a partly answered question is named after what was answered and lists what was not applied under
+*Limitations*. It then goes through the normal lifecycle: review, approval by someone other than its creator, publication.
 
 If the approved semantics can't answer, you get **Not answerable from approved semantics** with the closest approved metrics. Questions that span two facts run as an explicit multi-query plan, one governed query per fact, combined on their shared dimensions. The answer labels this.
 

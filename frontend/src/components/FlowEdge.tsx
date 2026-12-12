@@ -2,7 +2,7 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath, type Edge, type EdgeProps }
 
 export type FlowEdgeData = {
   color: string; weight: number; dashed: boolean; particles: number; orphans: number; label: string; pill: string | null;
-  focused: boolean; dim: boolean; reduce: boolean;
+  focused: boolean; hover?: boolean; dim: boolean; reduce: boolean;
 };
 
 /** A relationship as moving data: particles travel from the referring table to the key it
@@ -26,7 +26,7 @@ export function FlowEdge({ id, sourceX, sourceY, targetX, targetY, sourcePositio
       ))}
       {d.pill && (
         <EdgeLabelRenderer>
-          <div className={`edge-pill${d.focused ? " on" : ""}`} style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, opacity, borderColor: d.color }}>
+          <div className={`edge-pill${d.focused ? " on" : ""}${d.focused || d.hover ? " full" : ""}`} title={d.label} style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, opacity, borderColor: d.color }}>
             <span className="mono">{d.label}</span><b style={{ color: d.color }}>{d.pill}</b>
           </div>
         </EdgeLabelRenderer>

@@ -53,6 +53,9 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Rollback/reactivation through Helios's activation log (optimistic concurrency, recorded) | ✅ |
 | | Import (validated by Helios before writing) and export | ✅ |
 | 9 Ask enterprise data | Grounded question → Helios compile → run as user → explain, with definitions, sources, join path, revision, identity and a stored trace | ✅ demo engine · 🧪 Impala (runs through the same Helios run_query path) |
+| | Deterministic planner without an LLM: values and time windows read from the model and the data, ranking in SQL before the limit, business labels | ✅ (5/5 reference questions on both packs) |
+| | "Partly answered" status and banner listing what was not applied | ✅ |
+| | Answer → draft data product in one click, with quality rules and limitations | ✅ |
 | | Keyword planner (no LLM) and LLM planner validated against approved semantics; invented names are refused | ✅ (LLM planner with a recorded test double) |
 | | Refusal instead of guessed SQL; product scope pins the product's revision and metrics | ✅ |
 | | Cross-fact questions | ✅ explicit multi-query plan, one governed query per fact, combined on shared dimensions and shown as such · ⬆️ single-query cross-fact needs upstream Helios |

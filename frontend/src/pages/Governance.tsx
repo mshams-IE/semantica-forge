@@ -17,15 +17,16 @@ function Trust({ ov }: { ov: GovOverview }) {
   const dr = ov.latest.drift[0];
   const ql = ov.latest.quality;
   const qPass = ql.length ? ql.reduce((n, c) => n + Number(c.summary.passed ?? 0), 0) / Math.max(1, ql.reduce((n, c) => n + Number(c.summary.rules ?? 0), 0)) : null;
-  const cov = ov.coverage.length ? ov.coverage.reduce((n, c) => n + (c.described_metrics_pct + c.ontology_mapped_pct) / 2, 0) / ov.coverage.length : null;
+  const cov = ov.semantic_coverage == null ? null : ov.semantic_coverage * 100;   // same definition as Overview
+  const fields = ov.coverage.reduce((n, c) => n + c.fields, 0), described = ov.coverage.reduce((n, c) => n + c.described_fields, 0);
   return (
     <div className="stack">
       <div className="gauges">
-        <Gauge value={ev ? Number(ev.summary.grounded_accuracy) * 100 : null} label="Grounded answers correct" sub={ev ? `${ev.summary.grounded_correct}/${ev.summary.questions} · ${ev.summary.planner}` : "no evaluation yet"} tone={ev ? (ev.status === "failed" ? "fail" : ev.status === "warning" ? "warn" : "ok") : undefined} />
+        <Gauge value={ev ? Number(ev.summary.grounded_accuracy) * 100 : null} label="Grounded answers correct" sub={ev ? `${ev.summary.grounded_correct}/${ev.summary.questions} · ${ev.summary.planner === "keyword" ? "deterministic" : ev.summary.planner} planner` : "no evaluation yet"} tone={ev ? (ev.status === "failed" ? "fail" : ev.status === "warning" ? "warn" : "ok") : undefined} />
         <Gauge value={ev && ev.summary.baseline_accuracy != null ? Number(ev.summary.baseline_accuracy) * 100 : null} label="Baseline text-to-SQL correct" sub={ev ? (ev.summary.baseline_run ? `${ev.summary.baseline_correct}/${ev.summary.baseline_run}` : "needs an LLM") : ""} tone="warn" />
         <Gauge value={dr ? (Number(dr.summary.breaking) ? 0 : 100) : null} label="Schema in sync" sub={dr ? `${dr.summary.breaking} breaking · ${dr.summary.additions} additions` : "not checked"} tone={dr ? (dr.status === "failed" ? "fail" : "ok") : undefined} />
         <Gauge value={qPass == null ? null : qPass * 100} label="Quality rules passing" sub={ql.length ? `${ql.length} product run(s)` : "not checked"} tone={qPass != null && qPass < 1 ? "warn" : "ok"} />
-        <Gauge value={cov} label="Semantic coverage" sub="descriptions and ontology" />
+        <Gauge value={cov} label="Semantic coverage" sub={fields ? `${described} of ${fields} fields described` : "no published model"} />
       </div>
       <div className="table-wrap"><table className="data">
         <thead><tr><th>Model</th><th className="num">Datasets</th><th className="num">Metrics</th><th>Fields described</th><th>Metrics described</th><th>Ontology mapped</th><th>Ontology</th><th className="num">Products</th></tr></thead>

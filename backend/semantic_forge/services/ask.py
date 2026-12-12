@@ -1,7 +1,7 @@
 """Ask Enterprise Data: answers grounded in approved semantics, never free text-to-SQL.
 
 question → scope (data product or published models) → search approved semantics (Helios)
-→ resolve a plan of metrics, dimensions and filters (LLM planner, or a keyword planner
+→ resolve a plan of metrics, dimensions and filters (LLM planner, or the deterministic planner
 without an LLM) → validate the plan against the model → Helios compiles the SQL (one fact
 per query; several facts become a visible multi-query plan) → authorize and run as the
 caller (Helios data policy; the warehouse enforces access) → explain with the LLM using
@@ -174,7 +174,7 @@ class AskService:
                 plan = Planner(self.svc, ident, info, model_doc(self.svc, model)).plan(question, scope_metrics)
             if limit and not plan.get("top_n"):
                 plan["limit"] = limit
-            planner = "llm" if llm else "keyword"
+            planner = "llm" if llm else "deterministic"
             result.update(model=model, planner=planner, plan=plan)
             if not plan.get("answerable") or not plan.get("metrics"):
                 missing = plan.get("missing") or "No approved metric matches this question."

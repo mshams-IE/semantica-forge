@@ -1,3 +1,4 @@
+import { hintsFor } from "../lib/hints";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,6 +42,7 @@ function NewRun({ status, preset }: { status: Status; preset: string[] }) {
     mutationFn: () => api.post<{ run_id: string; job: string }>("/api/discovery/runs", { data_source_id: sourceId, databases: db ? [db] : [], tables, model_id: modelId, model_name: modelName, objective, domain }),
     onSuccess: (r) => { toast(`Discovery started: run ${r.run_id}`); qc.invalidateQueries({ queryKey: ["runs"] }); },
   });
+  const hint = hintsFor(db, source?.name);
   const toggle = (t: string) => setTables((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
   if (sources.isLoading) return <Loading />;
   if (!sources.data?.data_sources.length) return <Empty title="No data sources yet">Install a demo pack or register a source in Data sources first.</Empty>;
@@ -57,20 +59,23 @@ function NewRun({ status, preset }: { status: Status; preset: string[] }) {
             <option value="">— choose —</option>{dbs.data?.map((d) => <option key={d} value={d}>{d}</option>)}
           </select></div>
         <div className="field"><label htmlFor="d-mid">Model id</label>
-          <input id="d-mid" className="input" required pattern="[a-z][a-z0-9_]{1,62}" placeholder="refinery_maintenance" value={modelId} onChange={(e) => setModelId(e.target.value)} />
+          <input id="d-mid" className="input" required pattern="[a-z][a-z0-9_]{1,62}" placeholder={hint.id} value={modelId} onChange={(e) => setModelId(e.target.value)} />
           <span className="help">Lower case, digits and _. An existing id adds a new revision.</span></div>
         <div className="field"><label htmlFor="d-mname">Model name</label>
-          <input id="d-mname" className="input" placeholder="Refinery maintenance" value={modelName} onChange={(e) => setModelName(e.target.value)} /></div>
+          <input id="d-mname" className="input" placeholder={hint.name} value={modelName} onChange={(e) => setModelName(e.target.value)} /></div>
         <div className="field"><label htmlFor="d-dom">Business domain</label>
-          <input id="d-dom" className="input" placeholder="Asset maintenance" value={domain} onChange={(e) => setDomain(e.target.value)} /></div>
+          <input id="d-dom" className="input" placeholder={hint.domain} value={domain} onChange={(e) => setDomain(e.target.value)} /></div>
         <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="d-obj">Data product objective</label>
-          <textarea id="d-obj" className="input" rows={2} placeholder="What should people and agents be able to ask? e.g. relate SAP equipment to PI sensor readings and maintenance history" value={objective} onChange={(e) => setObjective(e.target.value)} />
+          <textarea id="d-obj" className="input" rows={2} placeholder={hint.objective} value={objective} onChange={(e) => setObjective(e.target.value)} />
           <span className="help">Given to the LLM as trusted context. Metadata from the warehouse is always treated as untrusted data.</span></div>
       </div>
       {db && (
         <fieldset className="table-pick">
           <legend>Tables <span className="faint">({tables.length} selected, at most {status.max_tables}; none = all in {db})</span></legend>
-          {tbls.isLoading ? <Loading lines={2} /> : tbls.error ? <ErrorState error={tbls.error} /> : (
+          {tbls.isLoading ? <Loading lines={2} /> : tbls.error ? <ErrorState error={tbls.error} /> : !tbls.data?.length ? (
+            <div className="notice warn" role="alert"><b>No tables found in {db}.</b> Discovery would have nothing to read. Check the database name, or that the
+              connection's account (or yours, with delegated identity) is allowed to list its tables in Ranger.</div>
+          ) : (
             <div className="chips">
               {tbls.data!.map((t) => { const full = `${db}.${t}`; return (
                 <label key={t} className={`chip${tables.includes(full) ? " on" : ""}`}><input type="checkbox" checked={tables.includes(full)} onChange={() => toggle(full)} />{t}</label>); })}
@@ -78,7 +83,7 @@ function NewRun({ status, preset }: { status: Status; preset: string[] }) {
         </fieldset>
       )}
       {start.error && <div className="notice fail" role="alert">{(start.error as ApiError).message}</div>}
-      <div className="row"><button className="btn primary" disabled={!sourceId || !db || !modelId || start.isPending}><Play size={16} /> Start discovery</button>
+      <div className="row"><button className="btn primary" disabled={!sourceId || !db || !modelId || start.isPending || (!!tbls.data && !tbls.data.length)}><Play size={16} /> Start discovery</button>
         {!status.llm_ready && <span className="muted" style={{ fontSize: 13 }}>No LLM connected: the run will harvest and profile, then wait for one.</span>}</div>
     </form>
   );

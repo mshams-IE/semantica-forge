@@ -1,3 +1,4 @@
+import { hintsFor } from "../lib/hints";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -41,7 +42,7 @@ export default function Products() {
       </div>
       {tab === "catalog" ? (
         catalog.isLoading ? <Loading /> : catalog.error ? <ErrorState error={catalog.error} /> : catalog.data!.length === 0 ? (
-          <Empty title="No published products yet" icon={<Boxes size={22} />}>Build one in the workbench and take it through review to publication.</Empty>
+          <Empty title="No published products yet" icon={<Boxes size={22} />} action={<div className="row wrap" style={{ gap: 8, justifyContent: "center" }}><button className="btn primary" onClick={() => setTab("workbench")}>Build one in the workbench</button><Link className="btn" to="/ask">Package an answer from Ask</Link></div>}>Products are governed, versioned answers to a business need, with a contract and quality rules.</Empty>
         ) : (
           <div className="catalog">
             {catalog.data!.map((c, i) => (
@@ -74,6 +75,8 @@ function Workbench({ products, loading, error }: { products?: Product[]; loading
   const [datasets, setDatasets] = useState<string[]>(presetDs);
   useEffect(() => { if (!form.model_id && models.data?.length) setForm((f) => ({ ...f, model_id: models.data!.find((m) => m.status === "published")?.id ?? "" })); }, [models.data, form.model_id]);
   const graph = useQuery({ queryKey: ["graph", `model=${form.model_id}`], enabled: !!form.model_id, queryFn: () => api.get<{ nodes: { id: string; label: string; kind: string; metrics?: string[] }[] }>(`/api/explorer/graph?model=${form.model_id}`) });
+  const model = models.data?.find((m) => m.id === form.model_id);
+  const hint = hintsFor(form.model_id, model?.name);
   const create = useMutation({ mutationFn: () => api.post<Product>("/api/products", { ...form, datasets }), onSuccess: (p) => { qc.invalidateQueries({ queryKey: ["products"] }); nav(`/products/${p.id}`); } });
   return (
     <div className="split">
@@ -83,9 +86,9 @@ function Workbench({ products, loading, error }: { products?: Product[]; loading
           <div className="field"><label htmlFor="p-model">Semantic model</label>
             <select id="p-model" className="input" value={form.model_id} onChange={(e) => { setForm({ ...form, model_id: e.target.value }); setDatasets([]); }}>
               {models.data?.filter((m) => m.status === "published").map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-          <div className="field"><label htmlFor="p-id">Product id</label><input id="p-id" className="input" required pattern="[a-z][a-z0-9\-]{1,62}" placeholder="equipment-health" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} /></div>
-          <div className="field"><label htmlFor="p-name">Name</label><input id="p-name" className="input" placeholder="Equipment health" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-          <div className="field"><label htmlFor="p-domain">Business domain</label><input id="p-domain" className="input" placeholder="Asset maintenance" value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} /></div>
+          <div className="field"><label htmlFor="p-id">Product id</label><input id="p-id" className="input" required pattern="[a-z][a-z0-9\-]{1,62}" placeholder={`${hint.id.replace(/_/g, "-")}-overview`} value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} /></div>
+          <div className="field"><label htmlFor="p-name">Name</label><input id="p-name" className="input" placeholder={`${hint.name} overview`} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+          <div className="field"><label htmlFor="p-domain">Business domain</label><input id="p-domain" className="input" placeholder={hint.domain} value={form.domain} onChange={(e) => setForm({ ...form, domain: e.target.value })} /></div>
           <div className="field"><label htmlFor="p-owner">Owner</label><input id="p-owner" className="input" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} /></div>
           <div className="field"><label htmlFor="p-steward">Steward</label><input id="p-steward" className="input" value={form.steward} onChange={(e) => setForm({ ...form, steward: e.target.value })} /></div>
           <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="p-purpose">Purpose</label><textarea id="p-purpose" className="input" rows={2} value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} /></div>
@@ -98,7 +101,7 @@ function Workbench({ products, loading, error }: { products?: Product[]; loading
       </form>
       <section className="stack" aria-label="All products">
         <h2>All products</h2>
-        {loading ? <Loading /> : error ? <ErrorState error={error} /> : !products?.length ? <Empty title="No products yet" /> : products.map((p) => (
+        {loading ? <Loading /> : error ? <ErrorState error={error} /> : !products?.length ? <Empty title="No products yet" icon={<Boxes size={22} />} action={<Link className="btn" to="/ask">Or package an answer from Ask</Link>}>Fill in the form, or ask a question and turn the answer into a product in one click.</Empty> : products.map((p) => (
           <Link key={p.id} to={`/products/${p.id}`} className="card prow">
             <div className="row"><b className="spacer">{p.name}</b><span className={`badge ${["published", "active"].includes(p.status) ? "ok" : p.status === "deprecated" ? "warn" : "accent"}`}>{p.status} · v{p.version}</span></div>
             <div className="faint" style={{ fontSize: 12 }}>{p.domain || "—"} · {p.model_id} · {p.spec.datasets.length} datasets · {p.spec.metrics.length} metrics · updated {timeAgo(p.updated_at)}</div>

@@ -177,7 +177,7 @@ class GovernanceService:
         summary = {"questions": n, "grounded_correct": g_ok, "grounded_refused": g_refused,
                    "grounded_wrong": n - g_ok - g_refused, "grounded_accuracy": round(g_ok / n, 3) if n else 0,
                    "baseline_run": len(b_run), "baseline_correct": b_ok, "baseline_accuracy": round(b_ok / len(b_run), 3) if b_run else None,
-                   "planner": "llm" if llm else "keyword", "model": model_id}
+                   "planner": "llm" if llm else "deterministic", "model": model_id}
         status = "passed" if g_ok == n else "warning" if (n - g_ok - g_refused) == 0 else "failed"
         return self._save(ident, "evaluation", suite_id, self._revision(model_id), status, summary, results)
 
@@ -323,7 +323,9 @@ class GovernanceService:
                 mapped = {e.get("ossie_element") for e in (yaml.safe_load(act["mapping_yaml"]) or {}).get("entities", [])}
             prod = [p for p in products if p["model_id"] == mid]
             pct = lambda a, b: round(100 * a / b) if b else 0  # noqa: E731
+            described = sum(bool(f.get("description")) for f in fields)
             out.append({"model": mid, "name": m.get("name", mid), "datasets": len(ds), "metrics": len(metrics),
+                        "fields": len(fields), "described_fields": described,
                         "described_fields_pct": pct(sum(bool(f.get("description")) for f in fields), len(fields)),
                         "described_metrics_pct": pct(sum(bool(x.get("description")) for x in metrics), len(metrics)),
                         "ontology_mapped_pct": pct(len(mapped & {d["name"] for d in ds}), len(ds)),
@@ -335,7 +337,10 @@ class GovernanceService:
         latest = {}
         for kind in ("evaluation", "drift", "quality"):
             latest[kind] = self.history(kind, limit=20)
-        return {"latest": latest, "coverage": self.coverage(), "suites": self.suites(),
+        from semantic_forge.services.estate import semantic_coverage
+        cov = self.coverage()
+        return {"latest": latest, "coverage": cov, "suites": self.suites(),
+                "semantic_coverage": semantic_coverage(sum(c["described_fields"] for c in cov), sum(c["fields"] for c in cov)),
                 "retention_days": int(self.svc.config.policy("policy.audit.retention_days"))}
 
     # ------------------------------------------------------------------ retention

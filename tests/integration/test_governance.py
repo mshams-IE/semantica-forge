@@ -30,7 +30,7 @@ def run_eval(c, **body):
 def test_evaluation_scores_grounded_answers_against_reference_sql(demo):
     r = run_eval(demo)
     s = r["summary"]
-    assert s["questions"] == 5 and s["planner"] == "keyword"
+    assert s["questions"] == 5 and s["planner"] == "deterministic"
     assert s["grounded_correct"] + s["grounded_refused"] + s["grounded_wrong"] == 5
     assert all(q["reference"]["rows"] >= 0 for q in r["results"])
     assert all(q["baseline"]["status"] == "not_run" for q in r["results"])          # no LLM: baseline is not faked

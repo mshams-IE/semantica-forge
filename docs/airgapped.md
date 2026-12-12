@@ -7,7 +7,7 @@ finds the packages itself, verifies them and installs with `--no-index`. Nothing
 
 At run time nothing is downloaded. There are no CDNs, telemetry or model downloads, and LinkML
 schemas resolve locally. The demo data is generated locally. AI features are optional: without an
-inference endpoint, discovery profiling, review, publishing, Ask (keyword planner), agents and
+inference endpoint, discovery profiling, review, publishing, Ask (deterministic planner), agents and
 governance all still work.
 
 ## 1. Build the release (connected machine, once per version)

@@ -100,6 +100,9 @@ def test_answer_becomes_a_draft_data_product(demo):
     assert set(p["spec"]["datasets"]) >= {"sap_aufk", "sap_equi"} and p["spec"]["example_questions"] == [a["question"]]
     assert any(q["rule"] == "not_null" and q["field"] == "DAMAGE_CODE" for q in p["spec"]["quality"])
     assert p["spec"]["filters"][0]["value"] == "PUMP"
+    partial = ask(demo, "readings above high limit for vendor acme")
+    q = demo.post("/api/products/from-answer", json={"trace_id": partial["trace_id"]}).json()
+    assert "acme" not in q["name"].lower() and "acme" in q["spec"]["limitations"]
     refused = demo.post("/api/ask", json={"question": "what is the CEO salary"}).json()
     assert demo.post("/api/products/from-answer", json={"trace_id": refused["trace_id"]}).status_code == 422
 
@@ -113,3 +116,14 @@ def test_demo_pack_opens_with_products_history_and_checks(demo):
     assert {("evaluation", "refinery-demo"), ("drift", "refinery"), ("quality", "pump-reliability")} <= kinds
     trail = [e for e in demo.get("/api/admin/audit", params={"limit": 500, "action": "product.transition"}).json() if e.get("target") == "pump-reliability" and e["action"] == "product.transition"]
     assert {e["actor"] for e in trail} >= {"demo-modeler", "demo-reviewer"}      # separation of duties, visibly
+
+
+def test_overview_and_governance_report_the_same_coverage_and_live_mcp(demo):
+    ov = demo.get("/api/overview").json()
+    gov = demo.get("/api/governance/overview").json()
+    assert ov["semantic_coverage"] == gov["semantic_coverage"] and ov["semantic_coverage"] is not None
+    mcp = next(n for n in demo.get("/api/connections").json()["nodes"] if n["id"] == "mcp")
+    assert mcp["status"] == "untested" and mcp["configured"] and "0 live tokens" in mcp["role"]
+    demo.post("/api/agents/tokens", json={"name": "ops-bot", "days": 7})
+    mcp = next(n for n in demo.get("/api/connections").json()["nodes"] if n["id"] == "mcp")
+    assert mcp["status"] == "ok" and mcp["tokens"] == 1

@@ -179,7 +179,11 @@ class ProductService:
                 if not s.get(DataProduct, pid):
                     break
             pid = f"{pid[:56]}-{hashlib.sha256(pid.encode()).hexdigest()[:3]}"
-        name = question.strip().rstrip("?")
+        from semantic_forge.services.ask import AskService
+        missing = AskService._not_applied(plan)
+        # a partly answered question is named after what was answered, never after words the plan ignored
+        name = (AskService._interpretation(plan, {}).replace(", all records, all time", "") if missing
+                else question.strip().rstrip("?"))
         name = (name[:1].upper() + name[1:])[:120]
         self.create(ident, {"id": pid, "name": name, "model_id": model, "datasets": datasets, "metrics": metrics,
                                       "purpose": f"Answers \u201c{question.strip()}\u201d and related questions, from approved semantics.",
@@ -190,6 +194,8 @@ class ProductService:
             p = s.get(DataProduct, pid)
             spec = dict(p.spec)
             spec.update(quality=quality, example_questions=[question.strip()], filters=plan.get("filters") or [])
+            if missing:
+                spec["limitations"] = "Built from a partly answered question. Not applied: " + "; ".join(missing) + "."
             p.spec = spec
         self.svc.audit.record(ident.username, "product.from_answer", target=pid, details={"trace": trace_id})
         return self.get(pid) | {"created_from": trace_id}

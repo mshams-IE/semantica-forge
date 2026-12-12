@@ -91,10 +91,12 @@ function Canvas({ graph, onPickTables, onMakeProduct }: { graph: Graph; onPickTa
   const [focus, setFocus] = useState<{ kind: "node" | "edge"; id: string } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [mode, setMode] = useState<"flow" | "constellation">("flow");
+  const [animate, setAnimate] = useState(false);            // motion is opt-in here; the Overview keeps the living flow
+  const [hover, setHover] = useState<string | null>(null);
   const rf = useReactFlow();
   const reduce = useMemo(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const pos = useMemo(() => (mode === "flow" ? layout(graph) : constellation(graph)), [graph, mode]);
-  useEffect(() => { const t = setTimeout(() => rf.fitView({ padding: 0.14, duration: 500 }), 30); return () => clearTimeout(t); }, [mode, rf]);
+  useEffect(() => { const t = setTimeout(() => rf.fitView({ padding: 0.14, maxZoom: 1.1, duration: 500 }), 30); return () => clearTimeout(t); }, [mode, rf, graph]);
   const q = query.trim().toLowerCase();
   const visibleEdges = graph.edges.filter((e) => (showWeak || (e.status !== "suggested" && e.origin !== "LLM rejected")) && ((e.match_ratio ?? e.confidence ?? 1) >= minConf));
   const neighbours = useMemo(() => {
@@ -117,9 +119,9 @@ function Canvas({ graph, onPickTables, onMakeProduct }: { graph: Graph; onPickTa
     return {
       id: e.id, source: e.source, target: e.target, type: "flow", markerEnd: st.markerEnd,
       data: { color, weight: Number((st.style as { strokeWidth: number }).strokeWidth), dashed: !!(st.style as { strokeDasharray?: string }).strokeDasharray,
-              particles: e.decision === "reject" || e.origin === "LLM rejected" ? 0 : Math.max(1, Math.round(ratio * 4)),
-              orphans: e.unmatched ?? 0, label: e.label, pill: e.match_ratio != null ? `${Math.round(e.match_ratio * 100)}%` : e.cardinality.replace(/_/g, " "),
-              focused, dim, reduce },
+              particles: !animate || e.decision === "reject" || e.origin === "LLM rejected" ? 0 : Math.max(1, Math.round(ratio * 4)),
+              orphans: animate ? e.unmatched ?? 0 : 0, label: e.label, pill: e.match_ratio != null ? `${Math.round(e.match_ratio * 100)}%` : e.cardinality.replace(/_/g, " "),
+              focused, hover: hover === e.id, dim, reduce },
     };
   });
   const fNode = focus?.kind === "node" ? graph.nodes.find((n) => n.id === focus.id) : null;
@@ -133,6 +135,7 @@ function Canvas({ graph, onPickTables, onMakeProduct }: { graph: Graph; onPickTa
         <label className="search"><Search size={15} aria-hidden /><input aria-label="Search tables and columns" placeholder="Search tables and columns" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         <label className="row" style={{ gap: 8, fontSize: 13 }}>Min. evidence <input type="range" min={0} max={1} step={0.05} value={minConf} onChange={(e) => setMinConf(Number(e.target.value))} aria-label="Minimum overlap or confidence" /> <span className="mono">{Math.round(minConf * 100)}%</span></label>
         <label className="check" style={{ fontSize: 13 }}><input type="checkbox" checked={showWeak} onChange={(e) => setShowWeak(e.target.checked)} /> Show suggested and rejected</label>
+        <label className="check" style={{ fontSize: 13 }}><input type="checkbox" checked={animate} onChange={(e) => setAnimate(e.target.checked)} /> Animate data flow</label>
         <div className="seg" role="group" aria-label="Layout">
           <button className={mode === "flow" ? "on" : ""} aria-pressed={mode === "flow"} onClick={() => setMode("flow")}><Workflow size={14} /> Flow</button>
           <button className={mode === "constellation" ? "on" : ""} aria-pressed={mode === "constellation"} onClick={() => setMode("constellation")}><Orbit size={14} /> Constellation</button>
@@ -142,11 +145,12 @@ function Canvas({ graph, onPickTables, onMakeProduct }: { graph: Graph; onPickTa
       </div>
       <div className="explorer-body">
         <div className="flow-wrap" aria-label="Relationship graph. Use Tab to reach the detail panel.">
-          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{ padding: 0.14, maxZoom: 1.2 }} minZoom={0.2} proOptions={{ hideAttribution: true }}
+          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView fitViewOptions={{ padding: 0.14, maxZoom: 1.1 }} minZoom={0.2} proOptions={{ hideAttribution: true }}
             onNodeClick={(_, n) => setFocus({ kind: "node", id: n.id })} onEdgeClick={(_, e) => setFocus({ kind: "edge", id: e.id })}
+            onEdgeMouseEnter={(_, e) => setHover(e.id)} onEdgeMouseLeave={() => setHover(null)}
             onPaneClick={() => setFocus(null)} onSelectionChange={onSel} selectionOnDrag panOnDrag={[1, 2]} multiSelectionKeyCode="Shift">
             <Background gap={24} color="var(--border)" />
-            <MiniMap pannable zoomable nodeColor={(n) => KIND_COLOR[(n.data as TableData).node.kind] ?? "#888"} maskColor="rgba(10,19,34,.6)" />
+            {graph.nodes.length > 10 && <MiniMap position="bottom-right" style={{ width: 150, height: 100 }} pannable zoomable nodeColor={(n) => KIND_COLOR[(n.data as TableData).node.kind] ?? "#888"} maskColor="rgba(10,19,34,.6)" />}
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
@@ -162,7 +166,7 @@ function Canvas({ graph, onPickTables, onMakeProduct }: { graph: Graph; onPickTa
             <div className="stack tight">
               <span className="badge" style={{ color: KIND_COLOR[fNode.kind] }}>{fNode.kind}</span>
               <h3>{fNode.label}</h3>
-              <div className="faint mono" style={{ fontSize: 12 }}>{fNode.database}.{fNode.table}</div>
+              <div className="faint mono" style={{ fontSize: 12 }}>{fNode.table.includes(".") || !fNode.database ? fNode.table : `${fNode.database}.${fNode.table}`}</div>
               {fNode.description && <p className="muted" style={{ fontSize: 13 }}>{fNode.description}</p>}
               {fNode.rows != null && <div style={{ fontSize: 13 }}><b>{fNode.rows.toLocaleString()}</b> rows</div>}
               {fNode.metrics && fNode.metrics.length > 0 && <div className="row wrap" style={{ gap: 6 }}>{fNode.metrics.map((m) => <span key={m} className="badge accent mono">{m}</span>)}</div>}

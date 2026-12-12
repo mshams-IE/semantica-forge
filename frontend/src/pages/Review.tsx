@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, CheckCheck, Eraser, History, Network, Pencil, RefreshCw, Rocket, X } from "lucide-react";
-import { api, ApiError, type DiscoveryRun, type Me, type ReviewItem, type ReviewState } from "../lib/api";
+import { api, ApiError, type DiscoveryRun, type Me, type Product, type ReviewItem, type ReviewState } from "../lib/api";
 import { Empty, ErrorState, Loading, PageHead, StatusBadge, timeAgo, useToast } from "../components/ui";
 
 const SECTIONS = [["datasets", "Datasets"], ["fields", "Fields"], ["relationships", "Relationships"], ["metrics", "Metrics"], ["glossary_terms", "Glossary terms"]] as const;
@@ -137,7 +137,7 @@ export default function Review() {
         Every proposal shows its evidence and the AI's rationale. Business metrics, ambiguous joins and possibly sensitive
         fields always need a person's explicit decision; only accepted and edited elements are published.
       </PageHead>
-      {runs.isLoading ? <Loading /> : !run ? <Empty title="Nothing to review yet">Run discovery with an LLM connected to get proposals.</Empty> :
+      {runs.isLoading ? <Loading /> : !run ? <NothingToReview /> :
         state.isLoading ? <Loading lines={6} /> : state.error ? <ErrorState error={state.error} retry={() => state.refetch()} /> : (
           <>
             <section className="card row wrap review-bar" aria-label="Review summary">
@@ -178,4 +178,21 @@ export default function Review() {
           </>)}
     </div>
   );
+}
+
+/** No discovery run to review: point at the work that is waiting elsewhere, and at how to create some. */
+function NothingToReview() {
+  const products = useQuery({ queryKey: ["products"], queryFn: () => api.get<Product[]>("/api/products") });
+  const waiting = (products.data ?? []).filter((p) => p.status === "review");
+  return (
+    <div className="stack">
+      {waiting.length > 0 && <div className="card stack tight">
+        <b>{waiting.length} data product{waiting.length === 1 ? "" : "s"} waiting for approval</b>
+        {waiting.map((p) => <Link key={p.id} to={`/products/${p.id}`} className="hist"><StatusBadge status="warning">review</StatusBadge><span className="spacer"><b>{p.name}</b> <span className="faint">· {p.model_id}</span></span><span className="faint" style={{ fontSize: 12 }}>by {p.created_by}</span></Link>)}
+      </div>}
+      <Empty title="No discovery proposals to review" action={<div className="row wrap" style={{ gap: 8, justifyContent: "center" }}>
+          <Link className="btn primary" to="/discovery">Start a discovery</Link><Link className="btn" to="/sources">Connect a source</Link></div>}>
+        Discovery profiles your tables, then an LLM drafts names, joins and metrics for a person to accept, edit or reject here.
+      </Empty>
+    </div>);
 }

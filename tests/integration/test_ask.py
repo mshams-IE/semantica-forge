@@ -17,7 +17,7 @@ def demo(client):
 def test_keyword_planner_answers_with_evidence(demo):
     r = demo.post("/api/ask", json={"question": "Overdue work order count by production unit name"}).json()
     assert r["status"] == "answered", r
-    assert r["model"] == "refinery" and r["planner"] == "keyword"
+    assert r["model"] == "refinery" and r["planner"] == "deterministic"
     assert r["plan"]["metrics"] == ["overdue_work_order_count"] and r["plan"]["dimensions"] == ["refinery.production_unit.unit_name"]
     assert len(r["rows"]) == 6 and r["chart"]["type"] == "bar"
     ev = r["evidence"]
@@ -107,5 +107,5 @@ def test_reference_questions_are_answered_or_honestly_refused(demo):
         if r["status"] == "answered":
             answered += 1
             assert r["evidence"]["definitions"] and r["sql"]
-    print("reference questions answered by the keyword planner:", answered)
+    print("reference questions answered by the deterministic planner:", answered)
     assert answered >= 4

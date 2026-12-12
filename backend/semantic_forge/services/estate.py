@@ -39,6 +39,11 @@ def published_models(runtime) -> list[dict[str, Any]]:
     return out
 
 
+def semantic_coverage(described_fields: int, fields: int) -> float | None:
+    """The one definition used everywhere: the share of fields that carry an approved business description."""
+    return round(described_fields / fields, 4) if fields else None
+
+
 def overview(svc) -> dict[str, Any]:
     runtime = svc.helios
     result: dict[str, Any] = {"mode": svc.app.mode.value, "helios_error": runtime.last_error}
@@ -58,7 +63,7 @@ def overview(svc) -> dict[str, Any]:
         "models": models,
         "totals": {**tot, "published_models": len(published), "models": len(models),
                    "revisions": sum(m["revisions"] for m in models)},
-        "semantic_coverage": round(tot["described_fields"] / tot["fields"], 4) if tot["fields"] else None,
+        "semantic_coverage": semantic_coverage(tot["described_fields"], tot["fields"]),
         "products": _products(svc),
         "jobs": svc.jobs.list(limit=8),
         "exceptions": [e for e in svc.audit.recent(200) if e["outcome"] in ("denied", "error")][:8],

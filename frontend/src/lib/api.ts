@@ -171,9 +171,9 @@ export interface DocSearch { query: string; adapter: string; results: DocHit[]; 
 export interface GovCheck { id: string; kind: "evaluation" | "drift" | "quality"; target: string; revision: string | null;
   status: "passed" | "warning" | "failed" | "error"; summary: Record<string, number | string | null>; created_by: string; created_at: string;
   results?: Record<string, any>[]; } // eslint-disable-line @typescript-eslint/no-explicit-any
-export interface Coverage { model: string; name: string; datasets: number; metrics: number; described_fields_pct: number; described_metrics_pct: number;
+export interface Coverage { model: string; name: string; datasets: number; metrics: number; fields: number; described_fields: number; described_fields_pct: number; described_metrics_pct: number;
   ontology_mapped_pct: number; products: number; published_products: number; ontology: string | null; }
-export interface GovOverview { latest: Record<"evaluation" | "drift" | "quality", GovCheck[]>; coverage: Coverage[];
+export interface GovOverview { latest: Record<"evaluation" | "drift" | "quality", GovCheck[]>; coverage: Coverage[]; semantic_coverage: number | null;
   suites: { id: string; model_id: string; description: string; questions: number }[]; retention_days: number; }
 
 export async function downloadPost(path: string): Promise<{ name: string; size: number }> {

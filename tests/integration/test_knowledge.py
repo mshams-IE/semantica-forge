@@ -131,7 +131,7 @@ def test_document_acl_and_ask_links(tmp_path):
 def test_ask_answers_link_documents_that_mention_answer_values(demo):
     r = demo.post("/api/ask", json={"question": "readings above high limit by equipment number", "model": "refinery"}).json()
     if r["status"] != "answered":
-        pytest.skip("keyword planner did not resolve this wording")
+        pytest.skip("deterministic planner did not resolve this wording")
     docs = r["evidence"]["documents"]
     assert docs and all(d["mentions"] for d in docs)
 
