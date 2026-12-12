@@ -69,7 +69,7 @@ function RolesTab() {
           <div className="field" style={{ minWidth: 240 }}><label htmlFor="g-user">User name</label><input id="g-user" className="input" value={username} onChange={(e) => setUsername(e.target.value)} required /></div>
           <div className="field"><label htmlFor="g-role">Role</label>
             <select id="g-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="admin">Administrator</option><option value="modeler">Semantic modeler</option><option value="reviewer">Reviewer</option><option value="consumer">Consumer</option>
+              <option value="admin">Administrator</option><option value="modeler">Semantic modeler</option><option value="reviewer">Reviewer</option><option value="consumer">Consumer</option><option value="presenter">Demo presenter (opens the Demo workspace)</option>
             </select></div>
           <button className="btn primary" style={{ alignSelf: "flex-end" }} disabled={!username || grant.isPending}><Plus size={16} /> Grant</button>
         </form>

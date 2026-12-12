@@ -7,7 +7,7 @@ A value set by the environment or the file shows in the UI as locked, with its s
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SF_MODE` | `demo` | `demo` or `enterprise` (fail closed) |
+| `SF_MODE` | `demo` | `enterprise` for production (fail closed) or `demo` for a trial. Set once; Live and Demo are workspaces switched in the app |
 | `SF_DATA_DIR` | `$CDSW_PROJECT_DIR/semantic-forge-data` | all persistent state |
 | `SF_DATABASE_URL` | SQLite in `SF_DATA_DIR` | application database (PostgreSQL optional) |
 | `SF_SECRET_KEY` | generated per installation (demo) | encrypts secrets saved in the UI: a generated Fernet key, or any passphrase of 16+ characters (stretched with scrypt). Demo mode: blank or invalid → a key generated once for this installation (`semantic-forge-data/.sf-demo-secret.key`). Enterprise: required and validated before start |
@@ -19,12 +19,12 @@ A value set by the environment or the file shows in the UI as locked, with its s
 | `SF_ADMIN_USERS` | the AMP deployer | comma-separated administrators; when blank, the person who deployed the AMP (recorded by the setup job from `PROJECT_OWNER` / `HADOOP_USER_NAME`, once) |
 | `SF_HOST`, `SF_PORT` | `127.0.0.1`, `CDSW_APP_PORT` or 8100 | bind address |
 | `SF_LOG_LEVEL` | `INFO` | JSON logs on stdout, secrets scrubbed |
-| `SF_INSTALL_DEMO` | `true` in demo mode, `false` in enterprise | optional override: install the refinery demo pack during setup |
+| `SF_INSTALL_DEMO` | `true` | optional: `false` skips installing the refinery demo pack into the Demo workspace during setup |
 | `SF_PIP_FIND_LINKS` | auto-detected | optional: a wheel folder or archive outside the project (a bundled `wheelhouse/` needs nothing) |
 | `SF_FORCE_REINSTALL` | `false` | optional: reinstall dependencies even if unchanged |
 
-The AMP declares only the five security-bootstrap variables (`SF_MODE`, `SF_AUTH_MODE`, `SF_TRUSTED_USER_HEADER`,
-`SF_ADMIN_USERS`, `SF_SECRET_KEY`). They stay out of the browser on purpose: changing how people sign in, or the key that
+The AMP form shows only three security-bootstrap variables (`SF_MODE`, `SF_SECRET_KEY`, `SF_ADMIN_USERS`); the other
+sign-in variables above can be set as project environment variables when needed. They stay out of the browser on purpose: changing how people sign in, or the key that
 encrypts secrets, must not be possible from inside the application. Everything else is configured in **Admin and settings**:
 
 - Impala (caller identity defaults to `impersonate`);

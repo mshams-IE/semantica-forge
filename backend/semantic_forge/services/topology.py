@@ -37,15 +37,17 @@ def topology(svc) -> dict[str, Any]:  # noqa: ANN001
                       "host": _host(str(opts.get("host") or "")) or ("local file" if c.engine == "duckdb" else None),
                       "status": "ok" if demo else (last or {}).get("status", "untested"), "last_test": last,
                       "test": None if demo else "impala", "role": "SQL execution, as the signed-in user" if c.identity.value != "service" else "SQL execution (service identity)"})
+    in_demo = svc.workspace == "demo"
+    live_only = "Live workspace only: Demo runs on the synthetic DuckDB packs"
     if "default" not in s.connections:
         nodes.insert(0, {"id": "conn:default", "kind": "engine", "label": "Impala", "name": "default", "engine": "impala", "identity": None,
-                         "demo": False, "configured": False, "host": None, "status": "off", "last_test": None, "test": "impala",
-                         "role": "Enterprise SQL over Iceberg: not configured yet"})
+                         "demo": False, "configured": False, "host": None, "status": "live_only" if in_demo else "off", "last_test": None, "test": None if in_demo else "impala",
+                         "role": live_only if in_demo else "Enterprise SQL over Iceberg: not configured yet"})
     cat = s.catalog()
     nodes.append({"id": "catalog", "kind": "catalog", "label": "Apache Atlas", "configured": bool(cat and cat.catalog == "atlas"),
                   "host": _host(str((cat.options or {}).get("base_url") or "")) if cat else None,
-                  "status": (_last_test(svc, "atlas") or {}).get("status", "untested") if cat else "off", "last_test": _last_test(svc, "atlas"),
-                  "test": "atlas", "role": "Glossary, metadata and lineage (optional)"})
+                  "status": "live_only" if in_demo else ((_last_test(svc, "atlas") or {}).get("status", "untested") if cat else "off"),
+                  "last_test": _last_test(svc, "atlas"), "test": None if in_demo else "atlas", "role": live_only if in_demo else "Glossary, metadata and lineage (optional)"})
     llm = s.llm
     nodes.append({"id": "llm", "kind": "llm", "label": "AI inference", "configured": bool(llm.provider),
                   "host": _host(llm.base_url), "model": llm.model if llm.provider else None,

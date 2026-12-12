@@ -40,7 +40,7 @@ def test_overview_is_computed_from_real_state(demo):
 
 
 def test_governed_query_compiles_multi_hop_joins(demo):
-    svc = demo.app.state.services
+    svc = demo.app.state.services.view("demo")
     from semantic_forge.security.identity import Identity, Role
     h = svc.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
     r = h.query(["overdue_work_order_count"], ["refinery.production_unit.unit_name"], model="refinery")
@@ -50,7 +50,7 @@ def test_governed_query_compiles_multi_hop_joins(demo):
 def test_unknown_metric_is_refused(demo):
     from helios_semantic import HeliosError
     from semantic_forge.security.identity import Identity, Role
-    h = demo.app.state.services.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
+    h = demo.app.state.services.view("demo").helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
     with pytest.raises(HeliosError):
         h.query(["readings_above_threshold_typo"], model="refinery")
 
@@ -58,7 +58,7 @@ def test_unknown_metric_is_refused(demo):
 def test_cross_fact_request_is_refused_not_guessed(demo):
     from helios_semantic import HeliosError
     from semantic_forge.security.identity import Identity, Role
-    h = demo.app.state.services.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
+    h = demo.app.state.services.view("demo").helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
     with pytest.raises(HeliosError, match="fact"):
         h.query(["overdue_work_order_count", "readings_above_high_limit"], model="refinery")
 
@@ -108,18 +108,20 @@ def test_llm_test_diagnoses_unreachable_endpoint(client):
 def test_connection_map_reports_state_without_secrets(client):
     client.put("/api/admin/config", json={"values": {"llm.provider": "openai", "llm.base_url": "https://llm.example/v1", "llm.model": "m"},
                                           "secrets": {"llm.api_key": "sk-map-secret-123"}})
-    r = client.get("/api/connections")
+    r = client.get("/api/connections", headers={"X-SF-Workspace": "live"})
     assert r.status_code == 200 and "sk-map-secret-123" not in r.text
     nodes = {n["id"]: n for n in r.json()["nodes"]}
     assert nodes["llm"]["configured"] and nodes["llm"]["host"] == "llm.example" and nodes["llm"]["status"] == "untested"
     assert nodes["conn:default"]["status"] == "off" and nodes["registry"]["host"] == "embedded SQLite"
+    demo = {n["id"]: n for n in client.get("/api/connections", headers={"X-SF-Workspace": "demo"}).json()["nodes"]}
+    assert demo["conn:default"]["status"] == "live_only" and demo["llm"]["configured"]      # the LLM is shared; warehouses are not
 
 
 def test_telecom_pack_answers_governed_questions(client):
     j = client.post("/api/demo/packs/telecom/install").json()["job"]
     assert wait_job(client, j)["status"] == "succeeded"
     from semantic_forge.security.identity import Identity, Role
-    h = client.app.state.services.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
+    h = client.app.state.services.view("demo").helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
     rows = h.query(["cell_availability_pct"], ["telecom.network_site.region"], model="telecom").records()
     worst = min(rows, key=lambda r: r["cell_availability_pct"])
     assert worst["region"] == "COAST"          # the storm outage shows up through the semantic layer

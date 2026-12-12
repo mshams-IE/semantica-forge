@@ -120,7 +120,7 @@ class DocumentService:
         return self.adapter_name in ("builtin", "http")
 
     def index(self) -> BuiltinIndex:
-        return BuiltinIndex(self.svc.app.data_dir / "documents.db")
+        return BuiltinIndex(self.svc.data_home / "documents.db")     # each workspace has its own index
 
     def _adapter(self):  # noqa: ANN202
         if self.adapter_name == "builtin":

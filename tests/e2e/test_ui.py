@@ -326,3 +326,30 @@ def test_guided_demo_runs_both_tours_end_to_end(server):
         assert page.get_by_role("dialog").count() == 0
         assert not errors, errors
         b.close()
+
+
+def test_live_and_demo_switch_in_place(server):
+    """The top-bar switch changes workspace without a restart; Demo is always labelled; tabs never mix."""
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=BROWSER, args=["--no-sandbox"])
+        errors: list[str] = []
+        ctx = b.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(server + "/sources")
+        page.locator(".demo-banner").wait_for()                       # a fresh trial with the pack installed opens in Demo
+        page.get_by_role("radio", name="Live").click()
+        page.locator(".demo-banner").wait_for(state="detached")
+        page.get_by_text("Demo packs live in the Demo workspace", exact=True).wait_for()
+        page.goto(server + "/products")
+        page.get_by_text("No published products yet").wait_for()   # Live has none of the demo products
+        other = ctx.new_page()                                       # another tab switches to Demo...
+        other.goto(server + "/")
+        other.get_by_role("radio", name="Demo").click()
+        other.locator(".demo-banner").wait_for()
+        page.bring_to_front()
+        page.reload()
+        page.locator(".demo-banner").wait_for()                       # ...and this one shows Demo too, never a mix
+        page.get_by_text("Pump reliability").first.wait_for()
+        assert not errors, errors
+        b.close()

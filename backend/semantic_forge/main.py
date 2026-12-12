@@ -59,6 +59,11 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
             response.headers.setdefault(k, v)
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
+            ws = getattr(request.state, "workspace", None)
+            if ws is not None:                              # which workspace answered, so the UI never shows a mix
+                response.headers["X-SF-Workspace"] = ws.workspace
+                if getattr(request.state, "workspace_denied", False):
+                    response.headers["X-SF-Workspace-Denied"] = "1"
             log.info("rid=%s %s %s %s %.0fms", rid, request.method, request.url.path, response.status_code,
                      (time.monotonic() - t0) * 1000)
         return response

@@ -27,7 +27,7 @@ export default function Overview() {
         <div className="notice info" role="note">
           <Rocket size={18} aria-hidden />
           <div className="spacer">
-            <b>Finish setting up Semantic Forge.</b> Connect Impala and your inference endpoint, or load a demo pack to explore with synthetic data.
+            <b>Finish setting up Semantic Forge.</b> Connect Impala and your inference endpoint, or open the Demo workspace to explore with synthetic data.
           </div>
           <Link className="btn primary sm" to="/setup">Open setup <ArrowRight size={14} /></Link>
         </div>
@@ -60,7 +60,7 @@ export default function Overview() {
         <section className="card flush" aria-labelledby="models-title">
           <div className="card-head" style={{ padding: "18px 20px 0" }}><h2 id="models-title">Published models</h2></div>
           {published.length === 0 ? (
-            <Empty title="No published models yet">Run discovery on your warehouse, or load a demo pack from Data sources.</Empty>
+            <Empty title="No published models yet">Run discovery on your warehouse, or explore the curated models in the Demo workspace.</Empty>
           ) : (
             <div className="table-wrap"><table className="data">
               <thead><tr><th>Model</th><th>Datasets</th><th>Metrics</th><th>Joins</th><th>Coverage</th><th>Latest revision</th></tr></thead>

@@ -79,7 +79,7 @@ class NamerLLM:
 
 
 def test_assistant_proposes_validated_classes_for_an_unmapped_model(demo):
-    demo.app.state.services.llm_factory = NamerLLM
+    demo.app.state.services.view("demo").llm_factory = NamerLLM
     p = demo.post("/api/ontology/propose/telecom").json()
     by = {x["id"]: x for x in p["proposals"]}
     assert by["network_cell"]["class"] == "RadioCell" and by["network_cell"]["source"] == "structure + LLM"
@@ -146,7 +146,7 @@ def test_http_adapter_sends_verified_user_and_filters_acl(demo):
             {"id": "a", "title": "Open", "snippet": "pump P-101A", "acl": ["consumer"], "url": "https://dms.example/a"},
             {"id": "b", "title": "Secret", "snippet": "pump", "acl": ["reviewer-only-group"]},
             {"id": "c", "title": "Bad url", "snippet": "pump", "url": "javascript:alert(1)"}]})
-    svc = demo.app.state.services
+    svc = demo.app.state.services.view("demo")
     svc.doc_transport = httpx.MockTransport(handler)
     demo.put("/api/admin/config", json={"values": {"app.documents.adapter": "http", "app.documents.http_url": "https://dms.example/search"},
                                         "secrets": {"app.documents.http_token": "s3cret"}})

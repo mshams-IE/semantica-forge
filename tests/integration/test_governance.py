@@ -54,7 +54,7 @@ class BaselineLLM:
 
 
 def test_baseline_sql_is_read_only_and_compared(demo):
-    demo.app.state.services.llm_factory = BaselineLLM
+    demo.app.state.services.view("demo").llm_factory = BaselineLLM
     r = run_eval(demo)
     by = {q["id"]: q for q in r["results"]}
     assert by["R02"]["baseline"]["status"] == "rejected" and "SELECT" in by["R02"]["baseline"]["detail"]
@@ -67,7 +67,7 @@ def test_schema_drift_detects_removed_and_added_columns(demo, tmp_path):
     assert clean["summary"]["breaking"] == 0 and clean["status"] in ("passed", "warning")
     # columns the curated model leaves out (e.g. high_high_limit on the reading view) are additions, not breaks
     assert all(x["status"] in ("in_sync", "additions") for x in clean["results"])
-    wh = demo.app.state.services.app.demo_dir / "refinery_warehouse.duckdb"
+    wh = demo.app.state.services.view("demo").app.demo_dir / "refinery_warehouse.duckdb"
     con = duckdb.connect(str(wh))
     con.execute("ALTER TABLE refinery.sap_iflot DROP COLUMN IWERK")
     con.execute("ALTER TABLE refinery.production_unit ADD COLUMN operator VARCHAR")
@@ -106,9 +106,9 @@ def test_traces_approvals_coverage(demo):
 
 def test_retention_prunes_old_records(demo):
     from semantic_forge.db import AuditEvent, utcnow
-    svc = demo.app.state.services
-    with svc.db.session() as s:
-        s.add(AuditEvent(actor="old", action="x.old", outcome="ok", details={}, at=utcnow() - timedelta(days=4000)))
+    svc = demo.app.state.services.view("demo")
+    with svc.shared_db.session() as s:       # the audit trail is shared; each workspace prunes its own events
+        s.add(AuditEvent(actor="old", action="x.old", outcome="ok", details={}, workspace="demo", at=utcnow() - timedelta(days=4000)))
     out = demo.post("/api/governance/retention/run").json()
     assert out["audit_events"] >= 1 and out["retention_days"] == 365
 
@@ -120,7 +120,8 @@ def test_backup_and_offline_restore(demo, tmp_path):
     archive.write_bytes(r.content)
     with zipfile.ZipFile(archive) as z:
         names = z.namelist()
-    assert "manifest.json" in names and "app.db" in names and "documents.db" in names and any(n.startswith("helios/") for n in names)
+    assert "manifest.json" in names and "app.db" in names and any(n.startswith("helios/") for n in names)
+    assert "workspaces/demo/app.db" in names and "workspaces/demo/documents.db" in names    # the Demo workspace is backed up too
     target = tmp_path / "restored"
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SF_", "HELIOS_"))} | {"SF_DATA_DIR": str(target)}
     ok = subprocess.run([sys.executable, "-m", "semantic_forge.cli", "restore", str(archive)], env=env, capture_output=True, text=True)

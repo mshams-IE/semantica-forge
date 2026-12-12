@@ -76,8 +76,24 @@ async def mcp(request: Request) -> Response:
     return await run_in_threadpool(_handle, request, raw)
 
 
+def _token_workspace(request: Request, root):  # noqa: ANN001, ANN202
+    """Agent tokens belong to the workspace they were created in; that workspace answers the call.
+    Bearer JWTs act in Live."""
+    from semantic_forge.db import ApiToken
+    raw = request.headers.get("X-SF-Token", "").strip() or request.headers.get("Authorization", "")[7:].strip()
+    if raw.startswith(PREFIX):
+        tid = raw[len(PREFIX):].partition("_")[0]
+        demo = root.view("demo")
+        with demo.db.session() as s:
+            if tid and s.get(ApiToken, tid) is not None:
+                return demo
+    return root
+
+
 def _handle(request: Request, raw: bytes) -> Response:  # noqa: C901
-    svc = request.app.state.services
+    from semantic_forge.services import workspaces
+    root = request.app.state.services
+    svc = _token_workspace(request, root)
     if not _origin_ok(request):
         return JSONResponse(_err(None, -32600, "cross-origin requests are not allowed"), status_code=403)
     pv = request.headers.get("MCP-Protocol-Version")
@@ -85,6 +101,11 @@ def _handle(request: Request, raw: bytes) -> Response:  # noqa: C901
         return JSONResponse(_err(None, -32600, f"unsupported MCP protocol version {pv}"), status_code=400)
     try:
         ident, token = _authenticate(request, svc)
+        if svc.workspace == "demo":
+            if not workspaces.can_open(root, ident, "demo"):
+                raise PermissionError("this token belongs to the Demo workspace, which its owner can no longer open")
+            from semantic_forge.security.identity import Identity
+            ident = Identity(ident.username, workspaces.demo_roles(ident), ident.method, ident.token)
     except PermissionError as exc:
         svc.audit.record("anonymous", "mcp.auth", outcome="denied", details={"reason": str(exc)})
         return JSONResponse(_err(None, -32001, f"unauthorized: {exc}"), status_code=401, headers=_UNAUTH)

@@ -7,6 +7,13 @@
 >
 > The app opens in the light (day) theme. Use the sun/moon button to switch; your choice is remembered. (phases 1–3)
 
+**Live and Demo.** The switch in the top bar moves between two workspaces instantly, with nothing to restart.
+**Live** is your real estate: connections, models, products and agents. **Demo** holds the synthetic demo packs and shows an
+orange banner on every page, so demo numbers are never mistaken for real ones. Nothing in Demo reaches Live, and the
+reverse. The guided tours run in Demo and switch there for you. Who can open Demo is set by an administrator (by default:
+administrators and people with the Demo presenter role); inside Demo, anyone allowed in can run the whole story, from
+discovery to approval, on the synthetic data. If another browser tab switches workspace, this one follows and tells you.
+
 **Executive overview:** the semantic estate at a glance, computed live: data sources,
 published models, datasets, approved metrics and joins, semantic coverage (the share of
 fields with business descriptions), governed queries, recent activity and governance
@@ -16,7 +23,7 @@ exceptions. Select a layer in *From physical data to business knowledge* to see 
 sources that use them, a schema browser (databases → tables → columns) and demo packs.
 Schema browsing needs the modeler or reviewer role.
 
-**Demo packs** open with content in every module: two data products per pack (one published with a contract,
+**Demo packs** (in the Demo workspace) open with content in every module: two data products per pack (one published with a contract,
 quality rules and a pinned model revision; one waiting in review), a second model revision so the registry's
 diff and rollback have history, and a reference evaluation, a schema-drift scan and quality checks already run.
 The approvals are made by two labelled demo users, `demo-modeler` and `demo-reviewer`, so separation of duties is

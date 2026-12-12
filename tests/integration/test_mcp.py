@@ -48,7 +48,7 @@ def test_token_secret_is_shown_once_and_stored_hashed(demo, tmp_path):
     listed = demo.get("/api/agents/tokens").json()
     assert all("token" not in x and "secret" not in str(x).lower() for x in listed)
     import sqlite3
-    db = sqlite3.connect(tmp_path / "data" / "app.db")
+    db = sqlite3.connect(tmp_path / "data" / "workspaces" / "demo" / "app.db")    # tokens live in their workspace
     stored = db.execute("select secret_hash from api_tokens").fetchone()[0]
     assert t["token"].split("_", 2)[2] not in stored and len(stored) == 64
 

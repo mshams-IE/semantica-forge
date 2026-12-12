@@ -38,7 +38,7 @@ def put_config(body: ConfigUpdate, ident: Identity = Depends(admin), svc: Servic
     svc.audit.record(ident.username, "config.update", details={
         "changed": sorted(changed), "secrets_changed": sorted(k for k in body.secrets if k in changed), "restart_required": restart})
     if changed:
-        svc.helios.reload()
+        svc.reload_all()
     view = svc.config.view()
     view["runtime"] = {"error": svc.helios.last_error}
     view["changed"], view["restart_required"] = changed, restart
@@ -101,9 +101,10 @@ def revoke(username: str, role: Role, ident: Identity = Depends(admin), svc: Ser
 
 
 @router.get("/audit")
-def audit(limit: int = 200, action: str | None = None, actor: str | None = None,
+def audit(limit: int = 200, action: str | None = None, actor: str | None = None, workspace: str | None = None,
           _: Identity = Depends(admin), svc: Services = Depends(services)) -> list[dict]:
-    return svc.audit.recent(limit, action, actor)
+    """The whole installation's trail; each event names its workspace. Filter with ?workspace=live|demo."""
+    return svc.audit.recent(limit, action, actor, workspace=workspace or None)
 
 
 @router.get("/diagnostics")

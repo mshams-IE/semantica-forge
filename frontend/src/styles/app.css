@@ -234,8 +234,8 @@ details > summary::-webkit-details-marker { display: none; }
 .logo { filter: drop-shadow(0 0 6px var(--accent-glow)); }
 .logo-core { animation: core-pulse 3.2s ease-in-out infinite; transform-origin: 20px 20px; }
 @keyframes core-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-@media (max-width: 1200px) { .tagline .steps { display: none; } }
-@media (max-width: 1180px) { .tagline { display: none; } }
+@media (max-width: 1680px) { .tagline .steps { display: none; } }
+@media (max-width: 1500px) { .tagline { display: none; } }
 .card { background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(6px); }
 .kpi { position: relative; overflow: hidden; }
 .kpi::after { content: ""; position: absolute; inset: auto -30% -60% auto; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, var(--accent-soft), transparent 70%); pointer-events: none; }
@@ -578,3 +578,17 @@ table.data th.num, table.data td.num { text-align: right; }
    Agent traffic keeps moving because it reports real activity. */
 .calm .logo-core, .calm .hub-breathe, .calm .node-ping, .calm .pulse-line, .calm .range-edge, .calm .mapped-halo,
 .calm .mf-link, .calm .lg-link, .calm .breathe, .calm .tl-item.active .tl-dot { animation-iteration-count: 1; }
+
+/* ------------------------------------------------------------------ workspaces */
+.ws-switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface-2); }
+.ws-switch button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0; border-radius: 99px; background: none;
+  color: var(--text-muted); font: 600 13px var(--font-sans); cursor: pointer; }
+.ws-switch button:hover:not(.on) { color: var(--text); }
+.ws-switch.live button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.ws-switch.demo button.on { background: var(--brand-orange); color: #fff; }
+.ws-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.demo-banner { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 8px var(--space-8);
+  background: repeating-linear-gradient(135deg, rgba(249,103,2,.13) 0 14px, rgba(249,103,2,.07) 14px 28px);
+  border-bottom: 1px solid rgba(249,103,2,.45); font-size: 13.5px; color: var(--text); backdrop-filter: blur(6px); }
+.demo-banner > svg { color: var(--brand-orange); flex: none; }
+@media (max-width: 760px) { .demo-banner { padding: 8px var(--space-5); } }

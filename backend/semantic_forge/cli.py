@@ -42,7 +42,9 @@ def main(argv: list[str] | None = None) -> int:
     problems = s.problems()
     if args.cmd == "check":
         svc = Services.build(s)
-        report = {"deployment_problems": problems, "helios": svc.helios.health(), "helios_error": svc.helios.last_error}
+        report = {"deployment_problems": problems,
+                  "workspaces": {name: {"helios": v.helios.health(), "helios_error": v.helios.last_error}
+                                 for name, v in svc.workspaces.items()}}
         print(json.dumps(report, indent=2, default=str))
         return 1 if problems or svc.helios.last_error else 0
     if args.cmd == "backup":
@@ -63,9 +65,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "install-demo":
         from semantic_forge.demo import packs
-        svc = Services.build(s)
-        out = packs.install_all(svc, args.pack, "setup", rebuild=args.rebuild)
-        svc.audit.record("setup", "demo.install", target=args.pack, details={"revision": out["revision"]})
+        demo = Services.build(s).view("demo")          # always into the Demo workspace
+        out = packs.install_all(demo, args.pack, "setup", rebuild=args.rebuild)
+        demo.audit.record("setup", "demo.install", target=args.pack, details={"revision": out["revision"]})
         print(json.dumps(out, indent=2))
         return 0
     return 2

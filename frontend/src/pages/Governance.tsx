@@ -102,7 +102,7 @@ function Evaluations({ ov }: { ov: GovOverview }) {
         <select className="input" style={{ width: 220 }} value={suite} onChange={(e) => setSuite(e.target.value)} aria-label="Reference suite">{ov.suites.map((s) => <option key={s.id} value={s.id}>{s.id} ({s.questions})</option>)}</select>
         <button className="btn primary" disabled={!suite || !!running || start.isPending} onClick={() => start.mutate()}><Play size={15} /> {running ? `${Math.round((j?.progress ?? 0) * 100)}%` : "Run evaluation"}</button></div>
       {running && <div className="progress-line"><div style={{ width: `${(j?.progress ?? 0) * 100}%` }} /><span className="faint" style={{ fontSize: 12 }}>{j?.events?.[j.events.length - 1]?.message ?? j?.stage}</span></div>}
-      {!ov.suites.length && <Empty title="No reference suites" icon={<FlaskConical size={22} />}>Install a demo pack: each ships a suite of reference questions.</Empty>}
+      {!ov.suites.length && <Empty title="No reference suites" icon={<FlaskConical size={22} />}>Reference suites ship with the demo packs, in the Demo workspace.</Empty>}
       <div className="gov-grid"><div>{sel ? <CheckDetail id={sel} /> : <Empty title="No evaluation yet" icon={<FlaskConical size={22} />}>Run one to see grounded vs. baseline accuracy.</Empty>}</div><CheckHistory kind="evaluation" pick={setSel} /></div>
     </div>);
 }

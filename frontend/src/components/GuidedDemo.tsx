@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Clock, MessageSquareQuote, Play, Presentation, Sparkles, X } from "lucide-react";
 import { api, type JobSummary, type Me } from "../lib/api";
 import { TOURS, type Tour, type TourStep } from "../lib/tours";
+import { useSwitchWorkspace, useWorkspace } from "./Workspace";
 
 type Mode = "guide" | "presenter";
 interface Ctx { open: () => void; start: (tourId: string, mode: Mode) => void; active: boolean; }
@@ -189,7 +190,7 @@ function Card({ tour, steps, index, mode, setMode, go, close }: {
   );
 }
 
-function Chooser({ onStart, onClose }: { onStart: (id: string, mode: Mode) => void; onClose: () => void }) {
+function Chooser({ onStart, onClose, blocked }: { onStart: (id: string, mode: Mode) => void; onClose: () => void; blocked?: string }) {
   const [mode, setMode] = useState<Mode>("guide");
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   return (
@@ -197,14 +198,15 @@ function Chooser({ onStart, onClose }: { onStart: (id: string, mode: Mode) => vo
       <div className="gd-chooser" role="dialog" aria-modal="true" aria-labelledby="gd-choose-title" onClick={(e) => e.stopPropagation()}>
         <div className="row"><Sparkles size={18} style={{ color: "var(--accent-text)" }} /><h2 id="gd-choose-title">Guided demo</h2><span className="spacer" />
           <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={16} /></button></div>
-        <p className="muted" style={{ fontSize: 13.5 }}>A walkthrough of the app on live data. It moves between pages, highlights what matters and runs real questions.</p>
+        <p className="muted" style={{ fontSize: 13.5 }}>A walkthrough of the app in the Demo workspace, on synthetic data. It moves between pages, highlights what matters and runs real questions. Starting a tour switches to Demo; Live is untouched.</p>
+        {blocked && <div className="notice warn" role="alert" style={{ fontSize: 13 }}>{blocked}</div>}
         <div className="seg" role="radiogroup" aria-label="How to run it">
           <button role="radio" aria-checked={mode === "guide"} className={mode === "guide" ? "on" : ""} onClick={() => setMode("guide")}>Guide me</button>
           <button role="radio" aria-checked={mode === "presenter"} className={mode === "presenter" ? "on" : ""} onClick={() => setMode("presenter")}><Presentation size={13} /> I'm presenting</button>
         </div>
         <div className="faint" style={{ fontSize: 12 }}>{mode === "guide" ? "Short explanations for a first look." : "Adds talking points and a timer. Use the arrow keys or a presentation clicker; N shows or hides the notes."}</div>
         <div className="gd-tours">{TOURS.map((t) => (
-          <button key={t.id} className="gd-tour" onClick={() => onStart(t.id, mode)}>
+          <button key={t.id} className="gd-tour" disabled={!!blocked} onClick={() => onStart(t.id, mode)}>
             <div className="row" style={{ gap: 8 }}><b>{t.title}</b><span className="spacer" /><span className="badge">{t.minutes} min · {t.steps.length} steps</span></div>
             <div className="faint" style={{ fontSize: 12 }}>{t.audience}</div>
             <div className="muted" style={{ fontSize: 13 }}>{t.summary}</div>
@@ -219,12 +221,16 @@ export function GuidedDemoProvider({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   const loc = useLocation();
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/api/me") });
+  const ws = useWorkspace();
+  const sw = useSwitchWorkspace();
+  const blocked = ws.data && !ws.data.available.includes("demo")
+    ? "The guided demo runs in the Demo workspace, which isn't open to you. An administrator can grant the Demo presenter role." : undefined;
   const [choosing, setChoosing] = useState(false);
   const [run, setRun] = useState<{ tour: Tour; index: number; mode: Mode } | null>(null);
   const [invite, setInvite] = useState(false);
 
   // First visit: offer the quick tour (not under browser automation, where it would cover the page being tested).
-  useEffect(() => { if (!read(SEEN) && !loc.pathname.startsWith("/setup") && !navigator.webdriver) { const t = setTimeout(() => setInvite(true), 1200); return () => clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!read(SEEN) && !loc.pathname.startsWith("/setup") && !navigator.webdriver && !blocked) { const t = setTimeout(() => setInvite(true), 1200); return () => clearTimeout(t); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const steps = useMemo(() => {
     if (!run) return [];
@@ -243,13 +249,15 @@ export function GuidedDemoProvider({ children }: { children: ReactNode }) {
     setRun({ ...run, index: i });
   }, [run, steps, loc.pathname, nav]);
 
-  const start = useCallback((id: string, mode: Mode) => {
+  const start = useCallback(async (id: string, mode: Mode) => {
     const tour = TOURS.find((t) => t.id === id)!;
+    if (blocked) { setChoosing(true); return; }
     write(SEEN, "1");
     setChoosing(false); setInvite(false);
+    if (ws.data?.current !== "demo") await sw.mutateAsync("demo");      // tours tell the story on the demo packs
     setRun({ tour, index: 0, mode });
     if (tour.steps[0].route) nav(tour.steps[0].route);
-  }, [nav]);
+  }, [nav, blocked, ws.data, sw]);
 
   const close = useCallback(() => { setRun(null); write(SEEN, "1"); }, []);
   const ctx = useMemo<Ctx>(() => ({ open: () => setChoosing(true), start, active: !!run }), [start, run]);
@@ -265,7 +273,7 @@ export function GuidedDemoProvider({ children }: { children: ReactNode }) {
           <button className="btn ghost sm" onClick={() => setChoosing(true)}>More</button>
           <button className="icon-btn" aria-label="Dismiss" onClick={() => { setInvite(false); write(SEEN, "1"); }}><X size={15} /></button>
         </div>)}
-      {choosing && <Chooser onStart={start} onClose={() => setChoosing(false)} />}
+      {choosing && <Chooser onStart={start} onClose={() => setChoosing(false)} blocked={blocked} />}
       {run && steps.length > 0 && <Card key={run.tour.id} tour={run.tour} steps={steps} index={Math.min(run.index, steps.length - 1)} mode={run.mode}
         setMode={(m) => setRun({ ...run, mode: m })} go={go} close={close} />}
     </TourCtx.Provider>

@@ -12,30 +12,43 @@ from semantic_forge.security.redaction import redact
 log = logging.getLogger("semantic_forge.audit")
 
 
+OWN = object()      # sentinel: "this log's workspace"; pass workspace=None for every workspace
+
+
 class AuditLog:
-    def __init__(self, db: Database):
-        self.db = db
+    """One trail for the whole installation. Each workspace writes through its own view, so
+    every event records where it happened, and reads default to that workspace."""
+
+    def __init__(self, db: Database, workspace: str = "live"):
+        self.db, self.workspace = db, workspace
+
+    def for_workspace(self, workspace: str) -> AuditLog:
+        return AuditLog(self.db, workspace)
 
     def record(self, actor: str, action: str, *, target: str | None = None, outcome: str = "ok",
                details: dict[str, Any] | None = None) -> None:
         clean = redact(details or {})
         with self.db.session() as s:
-            s.add(AuditEvent(actor=actor, action=action, target=target, outcome=outcome, details=clean))
-        log.info("audit actor=%s action=%s target=%s outcome=%s", actor, action, target, outcome)
+            s.add(AuditEvent(actor=actor, action=action, target=target, outcome=outcome, details=clean, workspace=self.workspace))
+        log.info("audit workspace=%s actor=%s action=%s target=%s outcome=%s", self.workspace, actor, action, target, outcome)
 
-    def recent(self, limit: int = 100, action_prefix: str | None = None, actor: str | None = None) -> list[dict]:
+    def _scope(self, q, workspace):  # noqa: ANN001, ANN202
+        ws = self.workspace if workspace is OWN else workspace
+        return q.where(AuditEvent.workspace == ws) if ws else q
+
+    def recent(self, limit: int = 100, action_prefix: str | None = None, actor: str | None = None, workspace: Any = OWN) -> list[dict]:
         with self.db.session() as s:
-            q = select(AuditEvent).order_by(desc(AuditEvent.id)).limit(min(limit, 1000))
+            q = self._scope(select(AuditEvent).order_by(desc(AuditEvent.id)).limit(min(limit, 1000)), workspace)
             if action_prefix:
                 q = q.where(AuditEvent.action.startswith(action_prefix))
             if actor:
                 q = q.where(AuditEvent.actor == actor)
             return [{"id": e.id, "at": e.at.isoformat(), "actor": e.actor, "action": e.action, "target": e.target,
-                     "outcome": e.outcome, "details": e.details} for e in s.scalars(q)]
+                     "outcome": e.outcome, "details": e.details, "workspace": e.workspace} for e in s.scalars(q)]
 
-    def counts(self, action_prefix: str, outcome: str | None = None) -> int:
+    def counts(self, action_prefix: str, outcome: str | None = None, workspace: Any = OWN) -> int:
         with self.db.session() as s:
-            q = select(func.count(AuditEvent.id)).where(AuditEvent.action.startswith(action_prefix))
+            q = self._scope(select(func.count(AuditEvent.id)).where(AuditEvent.action.startswith(action_prefix)), workspace)
             if outcome:
                 q = q.where(AuditEvent.outcome == outcome)
             return int(s.scalar(q) or 0)

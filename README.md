@@ -13,7 +13,11 @@ as a Python library. There is no Helios server, graph database, vector database 
 
 > **Status: all 7 planned phases are built.** The modules are: discovery and review, relationship explorer, data products with ODCS contracts,
 > model registry, Ask enterprise data, authenticated MCP for agents, ontology studio, document intelligence, and governance and trust.
-> 116 automated tests pass locally (the 110 non-browser tests also on Python 3.11, the Workbench runtime), and the offline install was verified with no network.
+> One deployment serves two workspaces: **Live** (your estate) and **Demo** (synthetic packs), switched from the top bar with no
+> restart and kept apart in storage, registry, documents and agent tokens. Recommended production setup:
+> [docs/deployment.md](docs/deployment.md#recommended-production-setup-one-deployment-two-workspaces).
+>
+> 122 automated tests pass locally (the 115 non-browser tests also on Python 3.11, the Workbench runtime), and the offline install was verified with no network.
 > Nothing has run against a real Cloudera cluster yet. See [the feature matrix](docs/feature-matrix.md) and the [test report](docs/test-report.md)
 > for what is verified, what still needs a Cloudera environment (🧪) and what depends on upstream Helios (⬆️).
 

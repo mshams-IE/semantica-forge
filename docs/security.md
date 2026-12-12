@@ -30,6 +30,19 @@
 | Prompt-injection containment | metadata is wrapped as untrusted data in prompts; LLM output must validate against approved names (Ask) or a schema (discovery); the LLM never writes SQL on the governed path |
 | Query limits | row limit and timeout policies on every Ask and MCP query; read-only by construction (Helios compiles `SELECT` only) |
 
+## Workspaces
+
+- Live and Demo share sign-in, roles, settings and secrets, but no content: separate application databases, Helios
+  registries, artifacts, documents indexes and agent tokens. Demo's Helios configuration contains only the demo packs'
+  DuckDB connections; Live's never contains them. Tests check both directions (`tests/integration/test_workspaces.py`).
+- Demo queries run under the demo authorizer (synthetic DuckDB, no warehouse identity) in both modes; Live keeps Helios's
+  fail-closed rule for every connection.
+- Access to Demo follows `policy.workspace.demo_access`. Inside Demo, people allowed in get modeler and reviewer rights
+  over synthetic content; administrator rights are never granted by a workspace.
+- The workspace cookie is `HttpOnly`, `SameSite=Strict`, and `Secure` over HTTPS. It only selects content; it grants nothing.
+- An agent token works only in the workspace that created it, and a Demo token stops working when its owner loses Demo access.
+- Every audit event records its workspace; administrators see one trail and can filter it.
+
 ## Agent (MCP) endpoint
 
 `POST /mcp` speaks MCP JSON-RPC over Streamable HTTP (JSON responses). It is **not** the stdio `helios-mcp` server exposed to a network.

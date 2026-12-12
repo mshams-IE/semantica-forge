@@ -3,11 +3,13 @@ from __future__ import annotations
 import platform
 from importlib import metadata
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel
 
 from semantic_forge import __version__
-from semantic_forge.api.deps import identity, services
-from semantic_forge.security.identity import ROLE_LABELS, Identity
+from semantic_forge.api.deps import identity, require, root_services, services
+from semantic_forge.security.identity import ROLE_LABELS, Identity, Role
+from semantic_forge.services import workspaces
 from semantic_forge.services.container import Services
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -20,7 +22,7 @@ def health() -> dict:
 
 
 @router.get("/ready")
-def ready(response: Response, svc: Services = Depends(services)) -> dict:
+def ready(response: Response, svc: Services = Depends(root_services)) -> dict:
     """Readiness: the database is reachable and Helios has a working configuration."""
     checks = {}
     try:
@@ -42,8 +44,49 @@ def ready(response: Response, svc: Services = Depends(services)) -> dict:
 def me(ident: Identity = Depends(identity), svc: Services = Depends(services)) -> dict:
     return {"username": ident.username, "roles": sorted(r.value for r in ident.roles),
             "role_labels": {r.value: ROLE_LABELS[r] for r in ident.roles}, "auth_method": ident.method,
-            "mode": svc.app.mode.value,
+            "mode": svc.app.mode.value, "workspace": svc.workspace,
             "first_admin": (svc.roles.first_admin() or {}).get("username") == ident.username}
+
+
+# ---------------------------------------------------------------------------- workspaces
+class WorkspaceIn(BaseModel):
+    name: str
+
+
+class ResetIn(BaseModel):
+    packs: list[str] | None = None
+
+
+@router.get("/workspace")
+def workspace(ident: Identity = Depends(identity), svc: Services = Depends(services)) -> dict:
+    return workspaces.describe(svc, ident, svc.workspace)
+
+
+@router.post("/workspace")
+def switch_workspace(body: WorkspaceIn, request: Request, response: Response, ident: Identity = Depends(identity),
+                     root: Services = Depends(root_services)) -> dict:
+    """Remember the chosen workspace in a cookie. Switching is instant: nothing restarts."""
+    name = body.name.strip().lower()
+    if name not in workspaces.NAMES:
+        raise HTTPException(422, "unknown workspace; use live or demo")
+    if not workspaces.can_open(root, ident, name):
+        root.audit.record(ident.username, "workspace.switch", target=name, outcome="denied",
+                          details={"policy": workspaces.demo_policy(root)})
+        raise HTTPException(403, "the Demo workspace is not available to you; an administrator can grant the Demo presenter role")
+    secure = request.url.scheme == "https" or request.headers.get("X-Forwarded-Proto") == "https"
+    response.set_cookie(workspaces.COOKIE, name, httponly=True, samesite="strict", secure=secure, max_age=180 * 86400, path="/")
+    root.audit.for_workspace(name).record(ident.username, "workspace.switch", target=name)
+    return workspaces.describe(root, ident, name)
+
+
+@router.post("/workspace/demo/reset")
+def reset_demo(body: ResetIn, ident: Identity = Depends(require(Role.ADMIN)), root: Services = Depends(root_services)) -> dict:
+    return workspaces.reset_demo(root, ident.username, body.packs)
+
+
+@router.post("/workspace/demo/remove")
+def remove_demo(ident: Identity = Depends(require(Role.ADMIN)), root: Services = Depends(root_services)) -> dict:
+    return workspaces.remove_demo(root, ident.username)
 
 
 @router.get("/setup/status")

@@ -33,6 +33,17 @@ Change those in the project settings, not in the application.
 - Refresh demo data: the demo timestamps are anchored to the install date. Reinstall with
   `semantic-forge install-demo refinery --rebuild` to move them to today.
 
+## Workspaces (Live and Demo)
+
+- **Who can open Demo:** Admin and settings → Governance policies → *Who can open the Demo workspace*
+  (`presenters`, `everyone`, `off`). Grant the **Demo presenter** role under Roles.
+- **Reset or remove Demo:** switch to Demo, then Data sources → Demo packs → *Demo housekeeping*. Reset deletes Demo's content
+  and reinstalls the packs as a job; Remove leaves Demo empty. Both also delete agent tokens created in Demo. Live is never touched.
+- **Audit:** Admin → Audit shows both workspaces; the API takes `?workspace=live|demo`.
+- **Files:** Demo keeps its database, registry, artifacts and documents index in `semantic-forge-data/workspaces/demo/`,
+  and backups include it. The synthetic warehouses are in `semantic-forge-data/demo/` and are rebuilt by Reset.
+- `semantic-forge check` reports both workspaces; `semantic-forge install-demo` installs into Demo.
+
 ## Branding
 
 The palette is aligned to the Cloudera look: signature orange on deep navy, with white and

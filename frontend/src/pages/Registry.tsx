@@ -99,7 +99,7 @@ export default function Registry() {
         queries and agents use; rolling back is a new, recorded activation of an earlier revision.
       </PageHead>
       {showImport && <ImportDialog onDone={() => { setShowImport(false); qc.invalidateQueries(); }} />}
-      {list.isLoading ? <Loading /> : list.error ? <ErrorState error={list.error} /> : !list.data!.length ? <Empty title="No models yet" action={<div className="row wrap" style={{ gap: 8, justifyContent: "center" }}><Link className="btn primary" to="/sources">Install a demo pack</Link><Link className="btn" to="/discovery">Discover from your tables</Link></div>}>Publish from the review studio, import an Ossie file, or start from a demo pack.</Empty> : (
+      {list.isLoading ? <Loading /> : list.error ? <ErrorState error={list.error} /> : !list.data!.length ? <Empty title="No models yet" action={<div className="row wrap" style={{ gap: 8, justifyContent: "center" }}><Link className="btn primary" to="/sources">Demo packs</Link><Link className="btn" to="/discovery">Discover from your tables</Link></div>}>Publish from the review studio, import an Ossie file, or start from a demo pack.</Empty> : (
         <div className="reg-grid">
           <nav className="stack tight" aria-label="Models">
             {list.data!.map((m) => (

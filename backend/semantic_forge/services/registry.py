@@ -30,7 +30,7 @@ def models(svc) -> list[dict]:  # noqa: ANN001
 def revisions(svc, model_id: str) -> dict[str, Any]:  # noqa: ANN001
     reg = svc.helios.registry()
     rm = reg.registered_model(model_id)
-    if rm is None:
+    if rm is None or rm.status == "moved-to-demo":
         raise RegistryError(f"no model {model_id!r}")
     store = _store(svc)
     active = store.active_revision(model_id)

@@ -114,16 +114,20 @@ class GovernanceService:
         except Exception:  # noqa: BLE001
             return None
 
+    def _suite_files(self) -> list:
+        # the shipped reference suites describe the synthetic packs, so they belong to the Demo workspace
+        return sorted(self.svc.app.demo_dir.glob("*-suite.json")) if self.svc.workspace == "demo" else []
+
     def suites(self) -> list[dict]:
         out = []
-        for f in sorted(self.svc.app.demo_dir.glob("*-suite.json")):
+        for f in self._suite_files():
             d = json.loads(f.read_text())
             out.append({"id": d["id"], "model_id": d["model_id"], "description": d.get("description", ""), "questions": len(d["questions"]),
                         "file": f.name})
         return out
 
     def _suite(self, suite_id: str) -> dict:
-        for f in self.svc.app.demo_dir.glob("*-suite.json"):
+        for f in self._suite_files():
             d = json.loads(f.read_text())
             if d["id"] == suite_id:
                 return d
@@ -291,8 +295,9 @@ class GovernanceService:
         return {"traces": rows, "by_status": stats, "by_channel": by_channel}
 
     def approvals(self, limit: int = 300) -> list[dict]:
-        with self.svc.db.session() as s:
-            q = select(AuditEvent).order_by(desc(AuditEvent.id)).limit(min(limit * 4, 4000))
+        with self.svc.shared_db.session() as s:          # the audit trail is shared; read this workspace's part
+            q = (select(AuditEvent).where(AuditEvent.workspace == self.svc.workspace)
+                 .order_by(desc(AuditEvent.id)).limit(min(limit * 4, 4000)))
             out = []
             for e in s.scalars(q):
                 if e.action.startswith(APPROVAL_PREFIXES):
@@ -347,8 +352,9 @@ class GovernanceService:
     def prune(self, actor: str = "system") -> dict:
         days = int(self.svc.config.policy("policy.audit.retention_days"))
         cutoff = utcnow() - timedelta(days=days)
+        with self.svc.shared_db.session() as s:
+            a = s.execute(delete(AuditEvent).where(AuditEvent.at < cutoff, AuditEvent.workspace == self.svc.workspace)).rowcount
         with self.svc.db.session() as s:
-            a = s.execute(delete(AuditEvent).where(AuditEvent.at < cutoff)).rowcount
             t = s.execute(delete(QueryTrace).where(QueryTrace.at < cutoff)).rowcount
             g = s.execute(delete(GovernanceCheck).where(GovernanceCheck.created_at < cutoff)).rowcount
         out = {"retention_days": days, "cutoff": cutoff.isoformat(), "audit_events": a, "traces": t, "checks": g}

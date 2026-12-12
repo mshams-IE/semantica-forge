@@ -127,6 +127,10 @@ FIELDS: list[FieldSpec] = [
               help="POST {query, user, limit} → {results: [{id, title, snippet, url, acl}]}. The verified user is sent so the endpoint can enforce its own ACLs."),
     FieldSpec("app.documents.http_token", "documents", "Search endpoint token", "secret", help="Stored encrypted; never returned to the browser."),
     FieldSpec("app.documents.verify_identifiers", "documents", "Verify identifiers against the warehouse", "bool", default=True),
+    FieldSpec("policy.workspace.demo_access", "governance", "Who can open the Demo workspace", "enum",
+              options=("presenters", "everyone", "off"), default="presenters",
+              help="presenters: administrators and people with the Demo presenter role. everyone: any signed-in user. "
+                   "off: hidden. The Demo workspace holds synthetic data only and never sees live connections."),
     FieldSpec("policy.mcp.enabled", "governance", "Agent (MCP) endpoint enabled", "bool", default=True),
     FieldSpec("policy.mcp.token_max_days", "governance", "Agent token maximum lifetime (days)", "int", default=90, minimum=1, maximum=365),
     FieldSpec("policy.mcp.rate_per_minute", "governance", "Agent calls per token per minute", "int", default=120, minimum=1, maximum=10000),
@@ -277,19 +281,33 @@ class ConfigService:
         with self._lock:
             self._extra_connections[name] = options
 
+    def unregister_connection(self, name: str) -> None:
+        with self._lock:
+            self._extra_connections.pop(name, None)
+
     # ------------------------------------------------------------------ build Helios settings
-    def build(self, overrides: dict[str, Any] | None = None, secret_overrides: dict[str, str] | None = None) -> EffectiveConfig:
-        """The effective Helios Settings. ``overrides`` let a test run on unsaved values."""
+    def build(self, overrides: dict[str, Any] | None = None, secret_overrides: dict[str, str] | None = None, *,
+              workspace: str = "live", helios_dir: Path | None = None) -> EffectiveConfig:
+        """The effective Helios Settings for a workspace. ``overrides`` let a test run on unsaved values.
+
+        Live sees the configured estate and never the demo packs. Demo sees only the demo packs' DuckDB
+        connections, in its own registry and artifact folder; it shares only the LLM and evidence settings,
+        never a warehouse connection, catalog or registry of the live estate."""
         cls = settings_class()
         managed, origin = managed_values(cls)
         flat_ui = {**self.ui_values(), **(overrides or {})}
-        nested: dict = {"data_dir": str(self.app.helios_dir)}
+        demo = workspace == "demo"
+        if demo:
+            isolated = ("connections", "catalogs", "registry_url", "artifact_storage", "artifacts_dir", "runs_dir")
+            flat_ui = {k: v for k, v in flat_ui.items() if k.split(".")[0] not in isolated}
+            managed = {k: v for k, v in managed.items() if k not in isolated}
+        nested: dict = {"data_dir": str(helios_dir or self.app.helios_dir)}
         for key, value in flat_ui.items():
             spec = SPECS.get(key)
             if spec and spec.helios and value not in (None, "") and not spec.secret:
                 _set(nested, key, value)
         for spec in FIELDS:
-            if spec.secret and spec.helios:
+            if spec.secret and spec.helios and not (demo and spec.key.split(".")[0] in isolated):
                 value = (secret_overrides or {}).get(spec.key)
                 if value is None:
                     try:
@@ -312,8 +330,9 @@ class ConfigService:
         if (_get(nested, "connections.default") or _get(managed, "connections.default")) and \
                 not _get(nested, "connections.default.identity") and not _get(managed, "connections.default.identity"):
             _set(nested, "connections.default.identity", "impersonate")
-        for name, opts in self._extra_connections.items():
-            _set(nested, f"connections.{name}", opts)
+        if demo:
+            for name, opts in self._extra_connections.items():
+                _set(nested, f"connections.{name}", opts)
         effective = _merge(nested, managed)
         try:
             settings = cls(**effective)

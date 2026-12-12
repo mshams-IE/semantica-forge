@@ -28,6 +28,19 @@ def _sqlite_copy(src: Path, dst: Path) -> None:
         a.backup(b)
 
 
+def _copy_tree(src: Path, prefix: Path, work: Path) -> None:
+    if not src.exists():
+        return
+    for f in src.rglob("*"):
+        if f.is_file() and not f.name.endswith(("-wal", "-shm", "-journal")):
+            rel = prefix / f.relative_to(src)
+            if f.suffix in (".db", ".sqlite", ".sqlite3"):
+                _sqlite_copy(f, work / rel)
+            else:
+                (work / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, work / rel)
+
+
 def create(svc, actor: str) -> Path:  # noqa: ANN001
     from semantic_forge.migrations import current
     app = svc.app
@@ -45,16 +58,8 @@ def create(svc, actor: str) -> Path:  # noqa: ANN001
         docs = app.data_dir / "documents.db"
         if docs.exists():
             _sqlite_copy(docs, work / "documents.db")
-        hel = app.helios_dir
-        if hel.exists():
-            for f in hel.rglob("*"):
-                if f.is_file() and not f.name.endswith(("-wal", "-shm", "-journal")):
-                    rel = Path("helios") / f.relative_to(hel)
-                    if f.suffix in (".db", ".sqlite", ".sqlite3"):
-                        _sqlite_copy(f, work / rel)
-                    else:
-                        (work / rel).parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(f, work / rel)
+        _copy_tree(app.helios_dir, Path("helios"), work)
+        _copy_tree(app.data_dir / "workspaces", Path("workspaces"), work)   # the Demo workspace's own databases and registry
         files = {str(p.relative_to(work)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.rglob("*")) if p.is_file()}
         manifest = {"format": FORMAT, "app_version": __version__, "created_at": stamp, "created_by": actor,
                     "migration": current(app.db_url) if app.db_url.startswith("sqlite") else None, "mode": app.mode.value,
@@ -90,7 +95,7 @@ def restore(archive: Path, data_dir: Path, *, helios_dir: Path | None = None, fo
     """Restore into ``data_dir`` while the application is stopped. Existing data is moved aside."""
     manifest = verify(archive)
     helios_dir = helios_dir or data_dir / "helios"
-    existing = [p for p in (data_dir / "app.db", data_dir / "documents.db", helios_dir) if p.exists()]
+    existing = [p for p in (data_dir / "app.db", data_dir / "documents.db", helios_dir, data_dir / "workspaces") if p.exists()]
     if existing and not force:
         raise FileExistsError("the data directory already has data; pass --force to move it aside and restore")
     aside = None

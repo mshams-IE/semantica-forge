@@ -54,7 +54,7 @@ class PlannerLLM:
 
 
 def test_cross_fact_question_runs_as_a_visible_multi_query_plan(demo):
-    demo.app.state.services.llm_factory = PlannerLLM
+    demo.app.state.services.view("demo").llm_factory = PlannerLLM
     r = demo.post("/api/ask", json={"question": "Compare overdue work and threshold exceedances by equipment type", "model": "refinery"}).json()
     assert r["status"] == "answered" and r["combined"] and len(r["sql"]) == 2
     assert any(s["step"] == "plan" for s in r["steps"])
@@ -69,7 +69,7 @@ class BadPlannerLLM(PlannerLLM):
 
 
 def test_hallucinated_semantics_are_rejected(demo):
-    demo.app.state.services.llm_factory = BadPlannerLLM
+    demo.app.state.services.view("demo").llm_factory = BadPlannerLLM
     r = demo.post("/api/ask", json={"question": "anything", "model": "refinery"}).json()
     assert r["status"] == "refused" and "invented_metric" in r["message"]
 

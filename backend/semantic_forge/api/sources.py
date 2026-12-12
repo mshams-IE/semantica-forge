@@ -126,8 +126,8 @@ def cancel(job_id: str, ident: Identity = Depends(modeler), svc: Services = Depe
 @router.get("/demo/packs")
 def demo_packs(_: Identity = Depends(identity), svc: Services = Depends(services)) -> list[dict]:
     from semantic_forge.demo import packs
-    installed = set(svc.config.ui_values().get(packs.INSTALLED_KEY) or [])
-    return [p | {"installed": p["id"] in installed} for p in packs.available()]
+    installed = set(packs.installed_ids(svc.config))
+    return [p | {"installed": p["id"] in installed, "workspace": "demo"} for p in packs.available()]
 
 
 @router.post("/demo/packs/{pack_id}/install")
@@ -135,6 +135,8 @@ def install_pack(pack_id: str, rebuild: bool = False, ident: Identity = Depends(
     from semantic_forge.demo import packs
     if pack_id not in packs.PACKS:
         raise HTTPException(404, f"no demo pack {pack_id!r}")
+    if svc.workspace != "demo":
+        raise HTTPException(409, "demo packs install into the Demo workspace: switch to Demo first")
 
     def run(ctx, params):
         ctx.progress("build", 0.1, f"Generating synthetic data for {pack_id}")

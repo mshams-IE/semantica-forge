@@ -16,7 +16,7 @@ date: "2026-12-11"
 environment_variables:
   SF_MODE:
     default: demo
-    description: "demo (synthetic data, works immediately) or enterprise (fail closed; also needs SF_SECRET_KEY). Sign-in uses your Workbench identity in both."
+    description: "enterprise for production (fail closed; also needs SF_SECRET_KEY) or demo for a quick trial (relaxed checks, generated key). Set once: switch between Live and the synthetic Demo workspace from the app's top bar, with no restart. Sign-in uses your Workbench identity in both."
   SF_SECRET_KEY:
     default: ""
     description: "Optional in demo mode: leave blank and a key is generated for this installation. Enterprise: a passphrase of 16+ characters (or a generated Fernet key), kept outside the project, that encrypts secrets saved in the application. Keep it: secrets saved under one key cannot be read with another."

@@ -7,6 +7,12 @@ export class ApiError extends Error {
   }
 }
 
+/** The workspace this page is showing. Every response names the workspace that answered; if another tab
+ *  switched (the choice is a cookie), this page refreshes everything instead of mixing Live and Demo. */
+let shownWorkspace: string | null = null;
+export const setShownWorkspace = (w: string) => { shownWorkspace = w; };
+export const WORKSPACE_EVENT = "sf-workspace-changed";
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
@@ -14,6 +20,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: "same-origin",
   });
+  const answered = res.headers.get("X-SF-Workspace");
+  if (answered && shownWorkspace && answered !== shownWorkspace) {
+    shownWorkspace = answered;
+    window.dispatchEvent(new CustomEvent(WORKSPACE_EVENT, { detail: answered }));
+  }
   const rid = res.headers.get("X-Request-ID") ?? undefined;
   if (!res.ok) {
     let detail = res.statusText;
@@ -34,7 +45,12 @@ export const api = {
 };
 
 // ---------------------------------------------------------------- types
-export interface Me { username: string; roles: string[]; role_labels: Record<string, string>; auth_method: string; mode: "demo" | "enterprise"; first_admin?: boolean; }
+export interface Me { username: string; roles: string[]; role_labels: Record<string, string>; auth_method: string; mode: "demo" | "enterprise"; first_admin?: boolean; workspace?: "live" | "demo"; }
+
+export interface WorkspaceInfo {
+  current: "live" | "demo"; default: "live" | "demo"; policy: "presenters" | "everyone" | "off"; available: ("live" | "demo")[];
+  demo: { packs: string[]; models: number }; live: { models: number };
+}
 
 export interface ConfigField {
   key: string; section: string; label: string; kind: string; options: string[]; help: string; placeholder: string;

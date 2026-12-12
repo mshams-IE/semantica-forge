@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import logging
 import threading
+from pathlib import Path
 from dataclasses import dataclass
 from typing import Any
 
-from semantic_forge.app_settings import AppSettings, Mode
+from semantic_forge.app_settings import AppSettings
 from semantic_forge.security.identity import Identity
 from semantic_forge.services.audit import AuditLog, HeliosAuditSink
 from semantic_forge.services.config_service import ConfigError, ConfigService, EffectiveConfig
@@ -51,8 +52,9 @@ class HeliosHandles:
 
 
 class HeliosRuntime:
-    def __init__(self, app: AppSettings, config: ConfigService, audit: AuditLog):
+    def __init__(self, app: AppSettings, config: ConfigService, audit: AuditLog, *, workspace: str = "live", helios_dir: Path | None = None):
         self.app, self.config, self.audit = app, config, audit
+        self.workspace, self.helios_dir = workspace, helios_dir or app.helios_dir
         self._lock = threading.RLock()
         self._handles: HeliosHandles | None = None
         self._generation = 0
@@ -67,9 +69,9 @@ class HeliosRuntime:
         from helios_serve import Stores
         with self._lock:
             try:
-                eff = self.config.build()
+                eff = self.config.build(workspace=self.workspace, helios_dir=self.helios_dir)
                 platform = EngineIdentityAuthorizer()
-                if self.app.mode is Mode.DEMO:
+                if self.workspace == "demo":     # synthetic DuckDB packs only; live keeps Helios's fail-closed rule
                     platform = DemoDataAuthorizer(self.demo_connections, platform)
                 stores = Stores.from_settings(eff.settings, data_policy=DataPolicy(platform=platform),
                                               audit=HeliosAuditSink(self.audit))

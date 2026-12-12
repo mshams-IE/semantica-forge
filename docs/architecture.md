@@ -47,6 +47,17 @@ rebuild fails, the previous working runtime is kept.
   A `service` connection is refused. The single exception is the synthetic DuckDB demo
   packs: in demo mode only, `DemoDataAuthorizer` allows them, and only for data sources a demo pack registered.
 
+## Workspaces
+
+One process serves two workspaces. `Services.build` creates the Live view and a Demo view
+(`services/container.py`); both share identity, roles, settings, secrets and the audit trail, and each has its own
+content database, Helios runtime (registry and artifacts under its own `data_dir`), job runner and documents index.
+`ConfigService.build(workspace=...)` gives Demo only the demo packs' DuckDB connections and Live everything except them.
+A request picks its view after authentication (`api/deps.py`): the `X-SF-Workspace` header or the `sf_workspace`
+cookie, checked against the access policy; asking for a workspace you cannot open answers from Live and says so in
+`X-SF-Workspace-Denied`. Every API response names its workspace in `X-SF-Workspace`, and the UI refreshes if another tab
+switched. MCP calls are routed by the workspace that holds the token.
+
 ## Ownership of state
 
 | Owned by Helios | Owned by Semantic Forge |

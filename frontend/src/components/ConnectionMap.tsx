@@ -12,8 +12,8 @@ interface TopoNode {
 interface Topology { hub: { label: string; helios: string; mode: string }; nodes: TopoNode[]; activity: { queries: number; denied: number }; }
 
 const ICON: Record<string, typeof Database> = { engine: Database, catalog: BookOpen, llm: BrainCircuit, registry: Library, agents: Bot };
-const STATUS_COLOR: Record<string, string> = { ok: "var(--ok)", warning: "var(--warn)", failed: "var(--fail)", untested: "var(--warn)", off: "var(--text-faint)", planned: "var(--text-faint)" };
-const STATUS_LABEL: Record<string, string> = { ok: "healthy", warning: "warning", failed: "failing", untested: "not tested", off: "not configured", planned: "planned" };
+const STATUS_COLOR: Record<string, string> = { ok: "var(--ok)", warning: "var(--warn)", failed: "var(--fail)", untested: "var(--warn)", off: "var(--text-faint)", planned: "var(--text-faint)", live_only: "var(--text-faint)" };
+const STATUS_LABEL: Record<string, string> = { ok: "healthy", warning: "warning", failed: "failing", untested: "not tested", off: "not configured", planned: "planned", live_only: "live only" };
 
 const W = 900, H = 430, CX = W / 2, CY = H / 2;
 
@@ -100,7 +100,7 @@ export function ConnectionMap() {
           </div>
         ) : (
           <div className="stack tight">
-            <div className="row"><h3>{node.label}</h3><div className="spacer" /><StatusBadge status={node.status === "ok" ? "ok" : node.status === "failed" ? "failed" : node.status === "off" || node.status === "planned" ? "skipped" : "warning"}>{STATUS_LABEL[node.status]}</StatusBadge></div>
+            <div className="row"><h3>{node.label}</h3><div className="spacer" /><StatusBadge status={node.status === "ok" ? "ok" : node.status === "failed" ? "failed" : node.status === "off" || node.status === "planned" || node.status === "live_only" ? "skipped" : "warning"}>{STATUS_LABEL[node.status]}</StatusBadge></div>
             <p className="muted" style={{ fontSize: 13 }}>{node.role}</p>
             <dl className="kv">
               {node.host && <><dt>Endpoint</dt><dd className="mono">{node.host}</dd></>}

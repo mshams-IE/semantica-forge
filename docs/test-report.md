@@ -2,8 +2,8 @@
 
 Environments:
 
-- **Main run:** Linux with Python 3.13, Helios 0.3.0 from PyPI, DuckDB 2.0.1, Node 22 and headless Chrome. All 116 tests passed.
-- **Workbench runtime check:** Python 3.11. All 110 non-browser tests also passed there (environment originally built from the offline wheelhouse).
+- **Main run:** Linux with Python 3.13, Helios 0.3.0 from PyPI, DuckDB 2.0.1, Node 22 and headless Chrome. All 122 tests passed.
+- **Workbench runtime check:** Python 3.11. All 115 non-browser tests also passed there (environment originally built from the offline wheelhouse).
 
 No Cloudera cluster, Atlas or inference endpoint was available.
 
@@ -25,8 +25,9 @@ No Cloudera cluster, Atlas or inference endpoint was available.
 | Authenticated MCP, including the official MCP SDK client | `test_mcp.py` | 10 | ✅ |
 | Ontology studio and document intelligence | `test_knowledge.py` | 8 | ✅ |
 | Governance: evaluations, drift, quality, traces, retention, backup and offline restore | `test_governance.py` | 8 | ✅ |
-| Browser end to end: demo flow, Ask, agent center, ontology and documents, governance, both guided tours (no console errors) | `tests/e2e/test_ui.py` | 6 | ✅ |
-| **Total** | | **116** | **✅ 116 passed** |
+| Workspaces: Demo content never reaches Live (models, products, sources, documents, suites), access policy and presenter role, agent tokens stay in their workspace, reset and remove touch only Demo, upgrade moves demo packs out of Live | `test_workspaces.py` | 5 | ✅ |
+| Browser end to end: demo flow, Ask, agent center, ontology and documents, governance, both guided tours, Live/Demo switch across tabs (no console errors) | `tests/e2e/test_ui.py` | 7 | ✅ |
+| **Total** | | **122** | **✅ 122 passed** |
 
 **About the LLM in these tests:** the propose step in `test_full_flow_propose_review_publish` uses
 `tests/fixtures/recorded_llm.py`, a deterministic test double that answers from the evidence in
@@ -147,6 +148,14 @@ snippets, run the tester, open the catalog and monitoring, and revoke. No consol
 Evaluation result, deterministic planner (no LLM): **5 of 5** reference questions correct on both packs (it was 3 of 5
 before the planner learned values and time windows). All 10 suggestion chips are answered with rows and checked by tests.
 Questions outside the approved model are still refused. Accuracy with a real LLM planner is 🧪.
+
+**Bug found and fixed while adding workspaces:** saving settings rebuilt only the current workspace's Helios runtime, so
+the other workspace kept old LLM settings until a restart. Settings changes now rebuild every workspace (covered by
+`test_connection_map_reports_state_without_secrets`).
+
+**Upgrade verified on real data:** a data folder created by the previous release (both packs in Live, plus a product
+packaged from an answer) was started with this release: both packs, every revision, the five products, traces, checks,
+ontology version and documents moved to Demo; Live was left empty; the move ran once.
 
 **Bug found and fixed while seeding the demo:** a `row_count_min` quality rule produced an invalid ODCS v3 contract
 (`mustBeGreaterThanOrEqualTo` instead of `mustBeGreaterOrEqualTo`), which blocked publication of any product using it.

@@ -142,7 +142,7 @@ def install_extras(svc, pack_id: str, actor: str) -> dict:  # noqa: ANN001
         from semantic_forge.demo.refinery import documents, ontology
         out["ontology_version"] = OntologyService(svc).seed(actor, "refinery", ontology.EXTENSION, ontology.MAPPING)
         out["documents"] = DocumentService(svc).index().upsert(documents.build(warehouse_path(svc.app.demo_dir, pack_id)))
-        with svc.db.session() as s:
+        with svc.shared_db.session() as s:               # a setting: shared by every workspace
             if s.get(ConfigEntry, "app.documents.adapter") is None:
                 s.add(ConfigEntry(key="app.documents.adapter", value="builtin", updated_by=actor, updated_at=utcnow()))
     return out
@@ -154,3 +154,36 @@ def install_all(svc, pack_id: str, actor: str, rebuild: bool = False) -> dict:  
     from semantic_forge.demo import seed
     out["seeded"] = seed.seed(svc, pack_id, actor)       # products, a second revision and pre-run checks
     return out
+
+
+# ---------------------------------------------------------------------------- workspace helpers
+def installed_ids(config) -> list[str]:  # noqa: ANN001
+    return [p for p in (config.ui_values().get(INSTALLED_KEY) or []) if p in PACKS]
+
+
+def remove_documents(svc, pack_id: str) -> int:  # noqa: ANN001
+    """Take a pack's synthetic documents out of a workspace's index. Returns how many were removed."""
+    if pack_id != "refinery":
+        return 0
+    from semantic_forge.demo.refinery import documents
+    from semantic_forge.services.documents import DocumentService
+    path = warehouse_path(svc.app.demo_dir, pack_id)
+    if not path.exists():
+        return 0
+    try:
+        index = DocumentService(svc).index()
+    except Exception:  # noqa: BLE001 - an external index is not ours to change
+        return 0
+    return sum(1 for d in documents.build(path) if index.delete(d["id"]))
+
+
+def forget_all(svc, actor: str) -> list[str]:  # noqa: ANN001
+    """Delete every pack's synthetic warehouse and suite and unregister its connection."""
+    ids = installed_ids(svc.config)
+    for pack_id in PACKS:
+        pack = PACKS[pack_id]()
+        for f in (warehouse_path(svc.app.demo_dir, pack_id), svc.app.demo_dir / f"{pack_id}-suite.json"):
+            f.unlink(missing_ok=True)
+        svc.config.unregister_connection(pack.connection)
+    _store_installed(svc.config, [], actor)
+    return ids

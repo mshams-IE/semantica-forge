@@ -35,10 +35,11 @@ class Role(str, Enum):
     MODELER = "modeler"      # run discovery, edit proposals, build products
     REVIEWER = "reviewer"    # approve, reject, publish
     CONSUMER = "consumer"    # ask questions, browse the catalog
+    PRESENTER = "presenter"  # open the Demo workspace and run the demo story there (synthetic data only)
 
 
 ROLE_LABELS = {Role.ADMIN: "Administrator", Role.MODELER: "Semantic modeler",
-               Role.REVIEWER: "Reviewer", Role.CONSUMER: "Consumer"}
+               Role.REVIEWER: "Reviewer", Role.CONSUMER: "Consumer", Role.PRESENTER: "Demo presenter"}
 
 
 @dataclass(frozen=True)

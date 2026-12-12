@@ -13,6 +13,8 @@ def published_models(runtime) -> list[dict[str, Any]]:
     stores = runtime.stores
     out = []
     for rm in reg.models():
+        if rm.status == "moved-to-demo":           # a demo pack moved to the Demo workspace; its rows stay as history
+            continue
         entry: dict[str, Any] = {"id": rm.id, "name": rm.model.name, "status": rm.status,
                                  "description": rm.model.description, "updated_at": rm.updated_at.isoformat(),
                                  "data_sources": [r.data_source_id for r in rm.model.data_sources]}

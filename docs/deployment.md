@@ -24,14 +24,45 @@ the job usually finished anyway, and **Retry** completes the AMP.
 
 All state is stored under `$CDSW_PROJECT_DIR/semantic-forge-data`, so it survives application restarts.
 
-### Demo mode vs. enterprise mode
+### Recommended production setup: one deployment, two workspaces
 
-| | Demo (`SF_MODE=demo`, default) | Enterprise (`SF_MODE=enterprise`) |
+Security is a deployment decision; which data you look at is not. So:
+
+1. **Deploy once with `SF_MODE=enterprise`** and `SF_SECRET_KEY` set (checklist below). You never change these again.
+2. **Switch between Live and Demo from the top bar.** No variable, no restart.
+   - **Live**: your real connections, models, products, traces and agent tokens. The default.
+   - **Demo**: the synthetic demo packs (curated models, products, checks, documents), installed by the setup job.
+3. **Decide who may open Demo** under Admin → Governance policies → *Who can open the Demo workspace*:
+   `presenters` (administrators and people with the **Demo presenter** role, the default), `everyone`, or `off`.
+4. **Before a presentation**, an administrator presses **Reset demo** (Data sources → Demo packs, in Demo) to rebuild clean packs.
+
+What is shared and what is not:
+
+| Shared by both workspaces | Separate per workspace |
+|---|---|
+| Sign-in, roles, settings (LLM, policies), encrypted secrets | Helios registry, published models and revisions |
+| One audit trail (every event records its workspace) | Data products, traces, governance checks, ontology versions |
+| The deployment's security rules (`SF_MODE`) | Discovery runs, jobs, agent tokens, the documents index |
+
+Demo never sees a live connection, catalog or registry: its Helios configuration is built with only the demo packs'
+DuckDB connections, in `semantic-forge-data/workspaces/demo/`. Live never sees the demo packs. An agent token belongs to the
+workspace it was created in. Inside Demo, people allowed in may run the whole story (discover, build, review) on the
+synthetic data; administration (settings, roles) stays with administrators.
+
+`SF_MODE=demo` remains for a quick trial (a laptop, a first look): relaxed sign-in fallback and a generated key.
+
+| | Trial (`SF_MODE=demo`, AMP default) | Production (`SF_MODE=enterprise`) |
 |---|---|---|
-| Sign-in | `local` allowed (one admin user) | `proxy_header` or `jwt` required |
+| Sign-in | Workbench sign-in; falls back to the deployer if no identity arrives | verified identity required (`workbench`, `proxy_header` or `jwt`) |
 | Secrets | generated local key if `SF_SECRET_KEY` is unset (with a warning) | `SF_SECRET_KEY` required |
-| Data | DuckDB demo packs allowed under service identity | only caller-identity connections (`impersonate`, `token`) run user queries |
+| Demo workspace | available; a fresh trial opens in Demo while Live is empty | available per the access policy; opens in Live |
 | Start-up | always starts | refuses to start with an insecure configuration |
+
+**Upgrading an installation that had demo packs in Live:** on the first start, the packs move to Demo with everything built
+on them (every model revision, products, traces, checks, ontology versions, discovery runs). Nothing is deleted: rows are
+copied before they are removed and artifacts are moved, not erased; the move is recorded once in the audit trail
+(`workspace.demo_moved`). If Live keeps its artifacts in an object store, the pack is reinstalled in Demo and the old copy
+stays in the object store, no longer listed in Live.
 
 ### Enterprise checklist
 
@@ -46,7 +77,7 @@ All state is stored under `$CDSW_PROJECT_DIR/semantic-forge-data`, so it survive
 4. Impala: Admin → Impala. Caller identity defaults to `impersonate`.
    The workload user needs Impala delegation (proxy user) rights. Use the **Impala → Test
    connection** button: it verifies `EFFECTIVE_USER()` matches the signed-in user.
-5. `SF_MODE=enterprise`, then restart the application.
+5. `SF_MODE=enterprise`, then restart the application. This is the last restart: Live and Demo are switched in the app.
 
 ### Switching to PostgreSQL
 

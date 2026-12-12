@@ -45,7 +45,7 @@ function NewRun({ status, preset }: { status: Status; preset: string[] }) {
   const hint = hintsFor(db, source?.name);
   const toggle = (t: string) => setTables((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
   if (sources.isLoading) return <Loading />;
-  if (!sources.data?.data_sources.length) return <Empty title="No data sources yet">Install a demo pack or register a source in Data sources first.</Empty>;
+  if (!sources.data?.data_sources.length) return <Empty title="No data sources yet">Register a source in Data sources first, or try discovery on the synthetic packs in the Demo workspace.</Empty>;
   return (
     <form className="card stack" onSubmit={(e) => { e.preventDefault(); start.mutate(); }} aria-labelledby="new-run">
       <h2 id="new-run">New discovery</h2>

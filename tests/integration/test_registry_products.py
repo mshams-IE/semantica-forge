@@ -48,7 +48,7 @@ def test_registry_document_validate_import_diff_and_rollback(demo):
     info = demo.get("/api/registry/models/refinery").json()
     assert info["active"] == first and len(info["activations"]) == 4
     from semantic_forge.security.identity import Identity, Role
-    h = demo.app.state.services.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
+    h = demo.app.state.services.view("demo").helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
     assert h.query(["avg_reading"], model="refinery").records()      # the restored metric works again
 
     # a stale expected sequence is a conflict

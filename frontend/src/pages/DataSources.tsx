@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Database, FlaskConical, Table2 } from "lucide-react";
-import { api, type DemoPack, type JobSummary, type Sources } from "../lib/api";
+import { ChevronRight, Database, FlaskConical, RotateCcw, Table2, Trash2 } from "lucide-react";
+import { api, type DemoPack, type JobSummary, type Me, type Sources } from "../lib/api";
+import { useSwitchWorkspace, useWorkspace } from "../components/Workspace";
 import { Empty, ErrorState, Loading, PageHead, StatusBadge, useToast } from "../components/ui";
 import { ConnectionMap } from "../components/ConnectionMap";
 
@@ -15,9 +16,34 @@ export function useJob(id: string | null, onDone?: (j: JobSummary) => void) {
   return q.data;
 }
 
+/** Demo packs belong to the Demo workspace. From Live, this offers the way there. */
 export function DemoPacks() {
+  const ws = useWorkspace();
+  const sw = useSwitchWorkspace();
+  if (ws.isLoading) return <Loading />;
+  if (ws.data?.current !== "demo") {
+    const canOpen = ws.data?.available.includes("demo");
+    return (
+      <div className="card row wrap" style={{ gap: 14 }}>
+        <FlaskConical size={22} aria-hidden style={{ color: "var(--accent-text)" }} />
+        <div className="spacer stack tight" style={{ minWidth: 260 }}>
+          <b>Demo packs live in the Demo workspace</b>
+          <span className="muted" style={{ fontSize: 13.5 }}>
+            Synthetic refinery and telecom data with curated models, products and checks, kept completely apart from your live
+            connections. {ws.data && ws.data.demo.packs.length > 0 ? `Installed: ${ws.data.demo.packs.join(", ")}.` : ""}
+            {!canOpen && " Ask an administrator for the Demo presenter role to open it."}
+          </span>
+        </div>
+        {canOpen && <button className="btn primary" disabled={sw.isPending} onClick={() => sw.mutate("demo")}>Open the Demo workspace</button>}
+      </div>);
+  }
+  return <DemoPackInstaller />;
+}
+
+function DemoPackInstaller() {
   const qc = useQueryClient();
   const toast = useToast();
+  const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/api/me") });
   const packs = useQuery({ queryKey: ["packs"], queryFn: () => api.get<DemoPack[]>("/api/demo/packs") });
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useJob(jobId, (j) => {
@@ -25,9 +51,33 @@ export function DemoPacks() {
     toast(j.status === "succeeded" ? `Demo pack ready: model ${String(j.result.model)} published.` : `Demo install failed: ${j.error}`);
   });
   const install = useMutation({ mutationFn: (id: string) => api.post<{ job: string }>(`/api/demo/packs/${id}/install`), onSuccess: (r) => setJobId(r.job) });
+  const [confirm, setConfirm] = useState<"reset" | "remove" | null>(null);
+  const reset = useMutation({ mutationFn: () => api.post<{ job: string }>("/api/workspace/demo/reset", {}),
+    onSuccess: async (r) => { setConfirm(null); await qc.resetQueries(); setJobId(r.job); toast("Demo is being rebuilt from clean packs."); } });
+  const remove = useMutation({ mutationFn: () => api.post<{ removed: string[] }>("/api/workspace/demo/remove"),
+    onSuccess: async (r) => { setConfirm(null); await qc.resetQueries(); toast(`Demo emptied (${r.removed.join(", ") || "nothing installed"}). Live is unchanged.`); } });
+  const isAdmin = me.data?.roles.includes("admin");
   if (packs.isLoading) return <Loading />;
   if (packs.error) return <ErrorState error={packs.error} />;
   return (
+    <div className="stack">
+    {isAdmin && (
+      <div className="card row wrap" style={{ gap: 10 }}>
+        <div className="spacer stack tight" style={{ minWidth: 240 }}>
+          <b>Demo housekeeping</b>
+          <span className="muted" style={{ fontSize: 13 }}>Reset before a presentation to start from clean packs; remove to empty Demo. Live is never touched.</span>
+        </div>
+        {confirm === null ? <>
+          <button className="btn" onClick={() => setConfirm("reset")}><RotateCcw size={15} /> Reset demo</button>
+          <button className="btn ghost" onClick={() => setConfirm("remove")}><Trash2 size={15} /> Remove demo data</button>
+        </> : <>
+          <span style={{ fontSize: 13 }}>{confirm === "reset" ? "Delete everything in Demo and reinstall the packs?" : "Delete everything in Demo, including tokens made there?"}</span>
+          <button className="btn primary" disabled={reset.isPending || remove.isPending} onClick={() => (confirm === "reset" ? reset.mutate() : remove.mutate())}>
+            {confirm === "reset" ? "Yes, reset" : "Yes, remove"}</button>
+          <button className="btn ghost" onClick={() => setConfirm(null)}>Cancel</button>
+        </>}
+        {(reset.error || remove.error) && <span className="fail-text" style={{ fontSize: 13 }}>{((reset.error || remove.error) as Error).message}</span>}
+      </div>)}
     <div className="grid two">
       {packs.data!.map((p) => (
         <div className="card stack" key={p.id}>
@@ -43,6 +93,7 @@ export function DemoPacks() {
           </div>
         </div>
       ))}
+    </div>
     </div>
   );
 }
@@ -70,7 +121,7 @@ export default function DataSources() {
         <>
           <section className="card flush">
             <div className="card-head" style={{ padding: "18px 20px 0" }}><h2>Connections</h2></div>
-            {q.data!.connections.length === 0 ? <Empty title="No connections" icon={<Database size={22} />}>Configure Impala in Admin and settings, or install a demo pack below.</Empty> : (
+            {q.data!.connections.length === 0 ? <Empty title="No connections" icon={<Database size={22} />}>Configure Impala in Admin and settings. Demo packs live in the Demo workspace, below.</Empty> : (
               <div className="table-wrap"><table className="data">
                 <thead><tr><th>Connection</th><th>Engine</th><th>Caller identity</th><th>Helios data sources</th><th /></tr></thead>
                 <tbody>{q.data!.connections.map((c) => (

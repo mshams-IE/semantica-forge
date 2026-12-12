@@ -45,7 +45,7 @@ def test_without_llm_the_run_stops_after_profiling_with_real_evidence(demo):
 
 
 def test_full_flow_propose_review_publish(demo):
-    svc = demo.app.state.services
+    svc = demo.app.state.services.view("demo")
     llm = RecordedLLM()
     svc.llm_factory = lambda: llm
     out = start(demo)

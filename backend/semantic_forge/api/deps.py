@@ -5,14 +5,21 @@ from collections.abc import Callable
 from fastapi import Depends, HTTPException, Request, status
 
 from semantic_forge.security.identity import Identity, Role, workbench_permission
+from semantic_forge.services import workspaces
 from semantic_forge.services.container import Services
 
 
-def services(request: Request) -> Services:
+def root_services(request: Request) -> Services:
+    """The Live view, with the shared core (identity, roles, settings, audit)."""
     return request.app.state.services
 
 
-def identity(request: Request, svc: Services = Depends(services)) -> Identity:
+def _requested(request: Request) -> str | None:
+    name = (request.headers.get(workspaces.HEADER) or request.cookies.get(workspaces.COOKIE) or "").strip().lower()
+    return name if name in workspaces.NAMES else None
+
+
+def identity(request: Request, svc: Services = Depends(root_services)) -> Identity:
     cached = getattr(request.state, "identity", None)
     if cached:
         return cached
@@ -22,8 +29,30 @@ def identity(request: Request, svc: Services = Depends(services)) -> Identity:
                          details={"reason": "first sign-in, no administrator configured", "method": method,
                                   "workbench_permission": workbench_permission(request)})
     ident = Identity(username, svc.roles.roles_for(username), method, token)
+    # Pick the workspace. Asking for one you may not open falls back to Live (and says so in the header).
+    asked = _requested(request)
+    name = asked or workspaces.default_for(svc, ident)
+    if not workspaces.can_open(svc, ident, name):
+        name = "live"
+    if name == "demo":
+        ident = Identity(ident.username, workspaces.demo_roles(ident), ident.method, ident.token)
     request.state.identity = ident
+    request.state.workspace = svc.view(name)
+    request.state.workspace_denied = bool(asked and asked != name)
     return ident
+
+
+def services(request: Request) -> Services:
+    """The services of the request's workspace. Anonymous requests (health) see Live."""
+    ws = getattr(request.state, "workspace", None)
+    if ws is not None:
+        return ws
+    root = root_services(request)
+    try:
+        identity(request, root)
+    except HTTPException:
+        return root
+    return request.state.workspace
 
 
 def require(*roles: Role) -> Callable[..., Identity]:

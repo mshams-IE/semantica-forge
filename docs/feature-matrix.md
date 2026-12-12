@@ -80,3 +80,16 @@ Legend: ✅ implemented and tested here · 🧪 implemented, needs a Cloudera cl
 | | Backup (verified zip) and offline restore CLI; retention of audit, traces and checks | ✅ SQLite · PostgreSQL app DB needs `pg_dump` |
 | | Air-gap release: one archive (project, UI, Python 3.11 wheelhouse, manifest, checksums), auto-detected and pre-verified by the AMP, no settings | ✅ all AMP steps verified with no network on Python 3.11 · 🧪 real air-gapped Workbench, internal Git import |
 | | Upload path: `amp/setup_all.py` runs the AMP steps and creates the application through cmlapi | ✅ steps · 🧪 cmlapi call (manual fallback printed) |
+
+## Workspaces
+
+| Capability | Status |
+|---|---|
+| Live and Demo workspaces in one deployment, switched from the top bar with no restart | ✅ |
+| Separate registry, artifacts, products, traces, checks, ontology, documents, jobs and agent tokens per workspace | ✅ |
+| Demo access policy (presenters, everyone, off) and the Demo presenter role | ✅ |
+| One audit trail; every event records its workspace | ✅ |
+| Reset and remove Demo; Live untouched | ✅ |
+| Upgrade moves demo packs (and work built on them) out of Live, once | ✅ (local artifact storage) · 🧪 object-store artifacts: reinstalled in Demo, old copy left in place |
+| Demo workspace content database on PostgreSQL | ❌ Demo always uses SQLite in the data folder, even when Live uses PostgreSQL |
+

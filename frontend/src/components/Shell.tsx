@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { DemoBanner, useWorkspaceGuard, WorkspaceSwitch } from "./Workspace";
 import { useQuery } from "@tanstack/react-query";
 import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, UserRound } from "lucide-react";
 import { api, type Me } from "../lib/api";
@@ -33,6 +34,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   const [navOpen, setNavOpen] = useState(false);
   const me = useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/api/me") });
+  useWorkspaceGuard();
   const isAdmin = me.data?.roles.includes("admin");
   const groups = ["Overview", "Build", "Deliver", "Activate and govern"] as const;
 
@@ -55,9 +57,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="steps">Discover · Understand · Connect · Govern · Activate</span>
         </div>
         <div className="spacer" />
-        {me.data && (
-          <span className={`badge ${me.data.mode === "demo" ? "warn" : "ok"}`} title={me.data.mode === "demo" ? "Synthetic demo data; enterprise guarantees are off" : "Enterprise mode: verified identity, fail closed"}>
-            <span className="dot" /> {me.data.mode === "demo" ? "Demo mode" : "Enterprise"}
+        <WorkspaceSwitch />
+        {me.data?.mode === "demo" && (
+          <span className="badge warn" title="This deployment runs with SF_MODE=demo: relaxed sign-in and a generated key. Use SF_MODE=enterprise for production.">
+            <span className="dot" /> Trial deployment
           </span>
         )}
         <GuidedDemoButton />
@@ -68,7 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="row" style={{ gap: 8 }} title={Object.values(me.data.role_labels).join(", ")}>
             <UserRound size={18} aria-hidden />
             <span style={{ fontWeight: 550, whiteSpace: "nowrap" }}>{me.data.username}</span>
-            <span className="faint" style={{ fontSize: 12 }}>{me.data.roles.filter((r) => r !== "consumer").join(" · ") || "consumer"}</span>
+            <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap", maxWidth: 170, overflow: "hidden", textOverflow: "ellipsis" }}>{me.data.roles.filter((r) => r !== "consumer").join(" · ") || "consumer"}</span>
           </span>
         )}
         <PoweredBy />
@@ -96,6 +99,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </button>
       </nav>
       <main className="main" id="main" tabIndex={-1}>
+        <DemoBanner />
         {me.data?.first_admin && <FirstAdminNotice />}
         {children}
       </main>

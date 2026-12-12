@@ -32,16 +32,17 @@ svc = Services.build(s)   # runs migrations, creates directories, opens (and cre
 print("application database and Helios registry ready at", s.data_dir)
 from semantic_forge.demo import packs
 
-already = "refinery" in (svc.config.ui_values().get(packs.INSTALLED_KEY) or [])
-wanted = os.environ.get("SF_INSTALL_DEMO", "true" if s.mode.value == "demo" else "false").lower() == "true"
+demo = svc.view("demo")   # demo packs live in the Demo workspace: synthetic data, never mixed with Live
+already = "refinery" in packs.installed_ids(svc.config)
+wanted = os.environ.get("SF_INSTALL_DEMO", "true").lower() == "true"
 if already:
-    print("demo pack already installed (reinstall or add packs from Data sources in the application)")
+    print("demo pack already installed in the Demo workspace (reset it from Admin → Workspaces)")
 elif wanted:
-    out = packs.install_all(svc, "refinery", "amp-setup")
-    svc.audit.record("amp-setup", "demo.install", target="refinery", details={"revision": out["revision"]})
-    print("demo pack installed:", json.dumps({k: out[k] for k in ("model", "revision")}))
+    out = packs.install_all(demo, "refinery", "amp-setup")
+    demo.audit.record("amp-setup", "demo.install", target="refinery", details={"revision": out["revision"]})
+    print("demo pack installed in the Demo workspace:", json.dumps({k: out[k] for k in ("model", "revision")}))
 else:
-    print("demo pack not installed (enterprise mode); an admin can install it from Data sources")
+    print("demo pack not installed (SF_INSTALL_DEMO=false); an administrator can add it from Admin → Workspaces")
 health = svc.helios.health()
 print("Helios:", json.dumps(health, default=str))
 if svc.helios.last_error:

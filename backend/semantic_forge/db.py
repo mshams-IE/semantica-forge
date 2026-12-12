@@ -80,6 +80,7 @@ class AuditEvent(Base):
     target: Mapped[str | None] = mapped_column(String(300), nullable=True)
     outcome: Mapped[str] = mapped_column(String(20))   # ok | denied | error
     details: Mapped[dict] = mapped_column(JSON, default=dict)
+    workspace: Mapped[str] = mapped_column(String(20), default="live", server_default="live", index=True)
 
 
 class Job(Base):
