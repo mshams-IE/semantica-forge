@@ -56,12 +56,37 @@ def _tokens(text: str) -> list[str]:
     return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOP and len(t) > 1]
 
 
+_NUMERIC = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
+
+
 def _json(v: Any) -> Any:
     if isinstance(v, Decimal):
         return float(v)
     if isinstance(v, (int, float, str, bool)) or v is None:
         return v
     return str(v)
+
+
+def _number(v: Any) -> Any:
+    """Metric values arrive as text when the engine returns decimals (Helios serialises them with str()).
+    Turn them back into numbers so they sort, chart and format as numbers."""
+    if isinstance(v, str) and _NUMERIC.match(v.strip()):
+        f = float(v)
+        return int(f) if f.is_integer() and "." not in v and "e" not in v.lower() else f
+    return v
+
+
+def fmt(v: Any) -> str:
+    """A number for people: thousands separators, at most two decimals."""
+    if isinstance(v, bool) or not isinstance(v, int | float):
+        return str(v)
+    if isinstance(v, int) or float(v).is_integer():
+        return f"{int(v):,}"
+    return f"{v:,.2f}" if abs(v) >= 1 else f"{v:.3g}"
+
+
+ASC_WORDS = re.compile(r"\b(lowest|least|fewest|bottom|minimum|smallest|worst performing|lowest performing)\b")
+TOP_N = re.compile(r"\b(?:top|bottom|first|best|worst)\s+(\d{1,4})\b")
 
 
 class AskService:
@@ -87,7 +112,7 @@ class AskService:
 
     # ------------------------------------------------------------------ the pipeline
     def ask(self, ident: Identity, question: str, *, model: str | None = None, product: str | None = None,
-            channel: str = "ask") -> dict[str, Any]:
+            channel: str = "ask", limit: int | None = None) -> dict[str, Any]:
         t0 = time.monotonic()
         steps: list[dict] = []
         caller = self.svc.helios.caller(ident)
@@ -142,13 +167,21 @@ class AskService:
             s = time.monotonic()
             info = self._model_info(caller, model)
             llm = self.llm()
-            plan = self._plan_llm(llm, question, info, scope_metrics) if llm else self._plan_keywords(question, info, matches, scope_metrics)
+            if llm:
+                plan = self._plan_llm(llm, question, info, scope_metrics)
+            else:
+                from semantic_forge.services.planner import Planner, model_doc
+                plan = Planner(self.svc, ident, info, model_doc(self.svc, model)).plan(question, scope_metrics)
+            if limit and not plan.get("top_n"):
+                plan["limit"] = limit
             planner = "llm" if llm else "keyword"
             result.update(model=model, planner=planner, plan=plan)
             if not plan.get("answerable") or not plan.get("metrics"):
                 missing = plan.get("missing") or "No approved metric matches this question."
                 step("resolve", missing, status="refused", started=s)
-                near = [m["name"] for m in matches if m["kind"] == "metric"][:5]
+                qwords = set(_tokens(question))
+                near = [m["name"] for m in matches if m["kind"] == "metric"
+                        and qwords & set(_tokens(f"{m['name'].replace('_', ' ')} {m.get('description', '')}"))][:5]
                 return self._refuse(ident, result, steps, missing, channel, t0, suggestions=near)
             errors = self._validate(plan, info, scope_metrics)
             if errors:
@@ -165,22 +198,37 @@ class AskService:
             if len(groups) > 1:
                 step("plan", f"Metrics span {len(groups)} fact datasets: running {len(groups)} governed queries and combining them on shared dimensions",
                      status="ok", parts=[{"fact": f, "metrics": ms} for f, ms in groups.items()])
-            limit = int(self.svc.config.policy("policy.query.row_limit"))
+            row_cap = int(self.svc.config.policy("policy.query.row_limit"))
             timeout = int(self.svc.config.policy("policy.query.timeout_seconds"))
             parts = []
             for fact, metrics in groups.items():
                 args = {"metrics": metrics, "dimensions": plan.get("dimensions") or None, "filters": plan.get("filters") or None,
-                        "limit": min(int(plan.get("limit") or limit), limit), "model": model}
+                        "limit": min(int(plan.get("limit") or row_cap), row_cap), "model": model}
                 s = time.monotonic()
                 compiled = self._call("compile_query", caller, **args)
+                dropped = []
+                while "error" in compiled and args.get("filters"):
+                    # a filter the model cannot join to this metric is dropped and reported, never silently ignored
+                    bad = next((f for f in args["filters"] if f["column"].split(".")[-1] in compiled.get("message", "")
+                                or f["column"].split(".")[-2] in compiled.get("message", "")), args["filters"][-1])
+                    args["filters"] = [f for f in args["filters"] if f is not bad] or None
+                    dropped.append(bad)
+                    compiled = self._call("compile_query", caller, **args)
+                if dropped:
+                    plan.setdefault("dropped_filters", []).extend(dropped)
+                    plan["filters"] = [f for f in plan.get("filters", []) if f not in dropped]
                 if "error" in compiled:
                     step("compile", compiled.get("message", compiled["error"]), status="refused", started=s)
                     return self._refuse(ident, result, steps, compiled.get("message", "Helios refused the request."), channel, t0)
                 step("compile", f"Helios compiled {fact} with {len(compiled.get('joins', []))} join(s)", started=s,
                      dataset=compiled.get("dataset"), joins=compiled.get("joins", []))
                 s = time.monotonic()
+                order = self._order_for(plan, metrics, compiled)
                 try:
-                    out = _POOL.submit(self._call, "run_query", caller, **args).result(timeout=timeout)
+                    if order:
+                        out = _POOL.submit(self._run_ordered, ident, model, info, compiled, order, args["limit"]).result(timeout=timeout)
+                    else:
+                        out = _POOL.submit(self._call, "run_query", caller, **args).result(timeout=timeout)
                 except concurrent.futures.TimeoutError:
                     step("execute", f"no result within {timeout}s", status="error", started=s)
                     raise AskError(f"the query did not finish within the {timeout}s limit") from None
@@ -189,7 +237,8 @@ class AskService:
                     step("authorize" if denied else "execute", out.get("message", out["error"]), status="denied" if denied else "error", started=s)
                     result.update(status="denied" if denied else "error", message=out.get("message", out["error"]))
                     return self._finish(ident, result, steps, channel, t0)
-                rows = [dict(zip(out["columns"], [_json(v) for v in r], strict=False)) for r in out["rows"]]
+                rows = [{c: (_number(_json(v)) if c in metrics else _json(v)) for c, v in zip(out["columns"], r, strict=False)}
+                        for r in out["rows"]]
                 step("execute", f"{len(rows)} row(s), run as {ident.username}", started=s)
                 parts.append({"fact": fact, "metrics": metrics, "sql": out.get("sql") or compiled["sql"], "columns": out["columns"],
                               "rows": rows, "dataset": compiled.get("dataset"), "joins": compiled.get("joins", [])})
@@ -201,8 +250,14 @@ class AskService:
                 key = plan["order_by"][0].lstrip("+-")
                 rev = plan["order_by"][0].startswith("-")
                 if key in columns:
-                    rows.sort(key=lambda r: (r.get(key) is None, r.get(key) or 0), reverse=rev)
-            result.update(columns=columns, rows=rows[:limit], combined=len(parts) > 1,
+                    present = [r for r in rows if isinstance(r.get(key), int | float)]
+                    present.sort(key=lambda r: r[key], reverse=rev)
+                    rows = present + [r for r in rows if not isinstance(r.get(key), int | float)]   # no value: last
+            if plan.get("limit") and plan.get("top_n"):
+                rows = rows[: int(plan["limit"])]
+            if plan.get("only_nonzero") and plan["metrics"][0] in columns:     # "which pumps had …": only those that did
+                rows = [r for r in rows if r.get(plan["metrics"][0]) not in (0, None)]
+            result.update(columns=columns, rows=rows[:row_cap], combined=len(parts) > 1, labels=self._labels(columns, info),
                           sql=[p["sql"] for p in parts], chart=self._chart(columns, rows, dims, info))
             result["evidence"] = self._evidence(info, plan, parts, model, pinned, ident)
             result["evidence"]["documents"] = self._documents(ident, info, dims, rows, model)
@@ -210,12 +265,84 @@ class AskService:
             s = time.monotonic()
             result["answer"] = self._explain(llm, question, plan, columns, rows, info)
             step("explain", "LLM summary of the returned rows" if llm else "Template summary (no LLM configured)", started=s)
+            not_applied = self._not_applied(plan)          # includes filters dropped while compiling
+            result["interpretation"] = self._interpretation(plan, result.get("labels", {}))
+            if not_applied:
+                result.update(partial=True, not_applied=not_applied)
+                step("interpret", "Partly answered: not applied — " + "; ".join(not_applied), status="partial")
             result["status"] = "answered"
             return self._finish(ident, result, steps, channel, t0)
         except AskError as exc:
             step("error", str(exc), status="error")
             result.update(status="error", message=str(exc))
             return self._finish(ident, result, steps, channel, t0)
+
+    # ------------------------------------------------------------------ honesty about the plan
+    @staticmethod
+    def _not_applied(plan: dict) -> list[str]:
+        """Parts of the question the governed plan did not apply, in the user's words."""
+        out = [f"\u201c{w}\u201d" for w in plan.get("unapplied") or []]
+        if plan.get("unapplied_time"):
+            out.append(f"the time window \u201c{plan['unapplied_time']}\u201d (the metric has no time field)")
+        for f in plan.get("dropped_filters") or []:
+            out.append(f"the filter {f['column'].split('.')[-1]} {f['op']} {f.get('value')} (not joinable to this metric)")
+        return out
+
+    @staticmethod
+    def _interpretation(plan: dict, labels: dict) -> str:
+        """What was actually answered, as one line: "Corrective work order count by Failure mode, where EQART = PUMP"."""
+        m = plan["metrics"][0]
+        text = labels.get(m, m.replace("_", " ")).capitalize() if m in labels else m.replace("_", " ").capitalize()
+        dims = [labels.get(d.split(".")[-1], d.split(".")[-1]) for d in plan.get("dimensions") or []]
+        if dims:
+            text += " by " + ", ".join(dims)
+        conds = [f"{f['column'].split('.')[-1]} {f['op']} {f.get('value')}" for f in plan.get("filters") or []]
+        text += (", where " + " and ".join(conds)) if conds else ", all records, all time"
+        return text
+
+    # ------------------------------------------------------------------ ordered execution
+    @staticmethod
+    def _order_for(plan: dict, metrics: list[str], compiled: dict) -> tuple[str, bool] | None:
+        """(column, descending) when the answer is a ranking over groups: then the database must sort
+        before it limits, or "highest" would be picked from an arbitrary subset of rows."""
+        if not plan.get("dimensions") or not plan.get("order_by"):
+            return None
+        key = plan["order_by"][0].lstrip("+-")
+        if key not in metrics or key not in (compiled.get("columns") or [key]) or not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", key):
+            return None
+        return key, plan["order_by"][0].startswith("-")
+
+    def _run_ordered(self, ident: Identity, model: str, info: dict, compiled: dict, order: tuple[str, bool], limit: int) -> dict:
+        """Run Helios's compiled SQL with ORDER BY … LIMIT added, under the same per-user data policy
+        Helios applies to run_query (services/governed_sql.py). Only the ordering is added: the
+        SELECT, joins, filters and grouping are exactly what Helios compiled."""
+        from semantic_forge.services import governed_sql
+        from semantic_forge.services.governed_sql import GovernedSQLDenied
+        col, desc = order
+        by_table = {d.get("table") or d.get("source"): d["name"] for d in info.get("datasets", [])}
+        datasets = sorted({by_table.get(t, t.split(".")[-1]) for t in [compiled.get("dataset"), *compiled.get("joins", [])] if t})
+        base = re.sub(r"\s+LIMIT\s+\d+\s*;?\s*$", "", compiled["sql"].strip(), flags=re.I)
+        sql = f"SELECT * FROM ({base}) sf_ranked ORDER BY {col} {'DESC' if desc else 'ASC'} NULLS LAST LIMIT {int(limit)}"  # noqa: S608
+        try:
+            cols, rows = governed_sql.run(self.svc, ident, model, datasets, sql, int(limit))
+        except GovernedSQLDenied as exc:
+            return {"error": "data_access_denied", "message": str(exc)}
+        except Exception as exc:  # noqa: BLE001 - reported as an execution error, like run_query's
+            return {"error": "execution_failed", "message": f"{type(exc).__name__}: {str(exc)[:300]}"}
+        return {"columns": cols, "rows": rows, "sql": sql}
+
+    @staticmethod
+    def _labels(columns: list[str], info: dict) -> dict[str, str]:
+        """Business labels for result columns (EQART → Equipment type), from the approved model."""
+        names: dict[str, str] = {}
+        for d in info.get("datasets", []):
+            for f in d.get("fields", []):
+                if f.get("label"):
+                    names.setdefault(f["name"], f["label"])
+        out = {}
+        for c in columns:
+            out[c] = names.get(c) or c.replace("_", " ").capitalize()
+        return out
 
     # ------------------------------------------------------------------ planners
     def _model_card(self, info: dict, scope_metrics: set[str] | None) -> dict:
@@ -238,39 +365,6 @@ class AskService:
                 "metrics": [str(m) for m in out.get("metrics") or []][:10], "dimensions": [str(d) for d in out.get("dimensions") or []][:5],
                 "filters": [f for f in out.get("filters") or [] if isinstance(f, dict)][:10], "order_by": [str(o) for o in out.get("order_by") or []][:3],
                 "limit": out.get("limit") or 50, "assumptions": [str(a) for a in out.get("assumptions") or []][:5]}
-
-    def _plan_keywords(self, question: str, info: dict, matches: list[dict], scope_metrics: set[str] | None) -> dict:
-        """Without an LLM: the best-matching approved metric, and dimensions the question names
-        ("by X", "per X", "which X"). Limited on purpose; it never invents semantics."""
-        model = info["model"]
-        q = question.lower()
-        qt = set(_tokens(question))
-        metric_names = {m["name"]: m for m in info.get("metrics", []) if scope_metrics is None or m["name"] in scope_metrics}
-        def words(n: str) -> set[str]:
-            return set(_tokens(n.replace("_", " ") + " " + metric_names[n].get("description", "")))
-        # a match counts only if it shares a meaningful word with the question
-        ranked = [m["name"] for m in matches if m["kind"] == "metric" and m["name"] in metric_names and qt & words(m["name"])]
-        scored = sorted(metric_names, key=lambda n: -len(qt & set(_tokens(n.replace("_", " ") + " " + metric_names[n].get("description", "")))))
-        metrics = ranked[:1] or ([scored[0]] if scored and qt & set(_tokens(scored[0].replace("_", " ") + " " + metric_names[scored[0]].get("description", ""))) else [])
-        if not metrics:
-            return {"answerable": False, "missing": "No approved metric matches this question. Connect an LLM for richer understanding, or use a metric name."}
-        hits: list[tuple[str, str]] = []
-        for d in info.get("datasets", []):
-            for f in d.get("fields", []):
-                if f.get("role") not in ("dimension", "identifier", "time"):
-                    continue
-                for lab in {(f.get("label") or "").lower(), f["name"].lower().replace("_", " ")} - {""}:
-                    if re.search(rf"\b(by|per|which|each|for each)\s+(the\s+)?{re.escape(lab)}s?\b", q):
-                        hits.append((lab, f"{model}.{d['name']}.{f['name']}"))
-        dims: list[str] = []
-        chosen: list[str] = []
-        for lab, ref in sorted(hits, key=lambda h: -len(h[0])):      # the most specific label wins
-            if ref not in dims and not any(lab in c for c in chosen):
-                dims.append(ref)
-                chosen.append(lab)
-        return {"answerable": True, "metrics": metrics, "dimensions": list(dict.fromkeys(dims))[:3], "filters": [],
-                "order_by": [f"-{metrics[0]}"], "limit": 50,
-                "assumptions": ["Keyword planner (no LLM): filters and time windows in the question are not applied."]}
 
     def _validate(self, plan: dict, info: dict, scope_metrics: set[str] | None) -> list[str]:
         model = info["model"]
@@ -368,12 +462,18 @@ class AskService:
         if not rows:
             return "No data matched the question."
         metric = plan["metrics"][0]
+        labels = self._labels(columns, info)
         dims = [c for c in columns if c not in plan["metrics"]]
+        name = labels.get(metric, metric).lower() if metric in labels else metric.replace("_", " ")
         if not dims:
-            return f"{metric.replace('_', ' ').capitalize()}: {rows[0].get(metric)}."
-        top = sorted(rows, key=lambda r: (r.get(metric) is None, r.get(metric) or 0), reverse=True)[:3]
-        lead = ", ".join(f"{' · '.join(str(r.get(d)) for d in dims)} ({r.get(metric)})" for r in top)
-        return f"Highest {metric.replace('_', ' ')} across {len(rows)} {dims[0].replace('_', ' ')} value(s): {lead}."
+            return f"{name[:1].upper() + name[1:]}: {fmt(rows[0].get(metric))}."
+        ascending = bool(plan.get("order_by")) and not plan["order_by"][0].startswith("-")
+        ranked = [r for r in rows if isinstance(r.get(metric), int | float)]
+        ranked.sort(key=lambda r: r[metric], reverse=not ascending)
+        lead = ", ".join(f"{' · '.join(str(r.get(d)) for d in dims)} ({fmt(r.get(metric))})" for r in ranked[:3])
+        word = "Lowest" if ascending else "Highest"
+        what = labels.get(dims[0], dims[0]).lower()
+        return f"{word} {name} across {len(rows)} {what} value(s): {lead}."
 
     # ------------------------------------------------------------------ records
     def _refuse(self, ident, result, steps, reason, channel, t0, suggestions=None):  # noqa: ANN001, ANN202

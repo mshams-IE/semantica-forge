@@ -158,6 +158,19 @@ def create_product(body: ProductIn, ident: Identity = Depends(builder), svc: Ser
         raise _err(exc) from None
 
 
+class FromAnswerIn(BaseModel):
+    trace_id: str
+
+
+@router.post("/products/from-answer")
+def product_from_answer(body: FromAnswerIn, ident: Identity = Depends(builder), svc: Services = Depends(services)) -> dict:
+    """One click from an answered question to a prefilled draft data product."""
+    try:
+        return ProductService(svc).from_answer(ident, body.trace_id)
+    except (ProductError, ProductConflict) as exc:
+        raise _err(exc) from None
+
+
 @router.get("/products/{pid}")
 def get_product(pid: str, _: Identity = Depends(identity), svc: Services = Depends(services)) -> dict:
     try:

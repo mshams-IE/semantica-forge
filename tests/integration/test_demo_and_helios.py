@@ -28,8 +28,8 @@ def demo(client):
 def test_demo_install_publishes_a_valid_ossie_model(demo):
     models = demo.get("/api/models").json()
     m = next(m for m in models if m["id"] == "refinery")
-    assert m["status"] == "published" and m["revisions"] == 1
-    assert m["counts"]["datasets"] == 5 and m["counts"]["metrics"] == 11 and m["counts"]["relationships"] == 4
+    assert m["status"] == "published" and m["revisions"] == 2
+    assert m["counts"]["datasets"] == 5 and m["counts"]["metrics"] == 12 and m["counts"]["relationships"] == 4
 
 
 def test_overview_is_computed_from_real_state(demo):

@@ -37,7 +37,7 @@ def _quality(rule: dict) -> dict | None:
     if kind == "unique":
         return base | {"metric": "duplicateValues", "mustBe": 0, "dimension": "uniqueness"}
     if kind == "row_count_min":
-        return base | {"metric": "rowCount", "mustBeGreaterThanOrEqualTo": int(rule.get("value") or 1), "dimension": "completeness"}
+        return base | {"metric": "rowCount", "mustBeGreaterOrEqualTo": int(rule.get("value") or 1), "dimension": "completeness"}
     if kind == "valid_values":
         values = [v.strip() for v in str(rule.get("value") or "").split(",") if v.strip()]
         return base | {"metric": "invalidValues", "mustBe": 0, "arguments": {"validValues": values}, "dimension": "conformity"}

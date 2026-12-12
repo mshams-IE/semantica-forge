@@ -13,7 +13,7 @@ function css(name: string) {
 }
 
 /** Result chart in the brand palette. Bars are sorted by the first series; values animate in. */
-export function ResultChart({ type, x, series, rows }: { type: "bar" | "line"; x: string; series: string[]; rows: Record<string, unknown>[] }) {
+export function ResultChart({ type, x, series, rows, labels }: { type: "bar" | "line"; x: string; series: string[]; rows: Record<string, unknown>[]; labels?: Record<string, string> }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -25,13 +25,14 @@ export function ResultChart({ type, x, series, rows }: { type: "bar" | "line"; x
     chart.setOption({
       animation: !reduce, animationDuration: 700, animationEasing: "cubicOut",
       color: PALETTE,
-      grid: { left: 8, right: 16, top: series.length > 1 ? 34 : 14, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 16, top: series.length > 1 ? 34 : 14, bottom: 26, containLabel: true },
       legend: series.length > 1 ? { top: 0, textStyle: { color: text } } : undefined,
       tooltip: { trigger: "axis", backgroundColor: css("--surface-3"), borderColor: css("--border-strong"), textStyle: { color: css("--text") } },
-      xAxis: { type: "category", data: data.map((r) => String(r[x] ?? "∅")), axisLabel: { color: text, rotate: data.length > 8 ? 30 : 0, fontSize: 11 }, axisLine: { lineStyle: { color: grid } } },
+      xAxis: { type: "category", name: labels?.[x] ?? x, nameLocation: "middle", nameGap: data.length > 6 ? 62 : 30, nameTextStyle: { color: text, fontSize: 11 },
+        data: data.map((r) => String(r[x] ?? "∅")), axisLabel: { color: text, rotate: data.length > 6 ? 35 : 0, fontSize: 11, interval: 0, hideOverlap: false }, axisLine: { lineStyle: { color: grid } } },
       yAxis: { type: "value", axisLabel: { color: text, fontSize: 11 }, splitLine: { lineStyle: { color: grid, type: "dashed" } } },
       series: series.map((s, i) => ({
-        name: s, type, data: data.map((r) => (r[s] == null ? null : Number(r[s]))), smooth: true, showSymbol: type === "line" && data.length < 40,
+        name: labels?.[s] ?? s, type, data: data.map((r) => (r[s] == null ? null : Number(r[s]))), smooth: true, showSymbol: type === "line" && data.length < 40,
         barMaxWidth: 34, itemStyle: { borderRadius: type === "bar" ? [6, 6, 0, 0] : 0, color: PALETTE[i % PALETTE.length] },
         emphasis: { focus: "series" }, areaStyle: type === "line" && i === 0 ? { opacity: 0.12 } : undefined,
       })),
@@ -39,6 +40,6 @@ export function ResultChart({ type, x, series, rows }: { type: "bar" | "line"; x
     const ro = new ResizeObserver(() => chart.resize());
     ro.observe(el);
     return () => { ro.disconnect(); chart.dispose(); };
-  }, [type, x, series, rows]);
+  }, [type, x, series, rows, labels]);
   return <div ref={ref} className="result-chart" role="img" aria-label={`${type} chart of ${series.join(", ")} by ${x}`} />;
 }

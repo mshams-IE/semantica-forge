@@ -138,6 +138,7 @@ export interface AskResult {
     model: string; revision: string | null; pinned: boolean; identity: { user: string; mode: string; note: string }; assumptions: string[];
     documents?: { id: string; title: string; doc_type: string | null; url: string | null; mentions: string[] }[] };
   steps: AskStep[]; duration_ms: number; trace_id: string;
+  labels?: Record<string, string>; interpretation?: string; partial?: boolean; not_applied?: string[];
 }
 export interface TraceSummary { id: string; actor: string; channel: string; question: string; model: string | null; status: string; planner: string; rows: number; ms: number; at: string; }
 

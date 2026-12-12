@@ -151,4 +151,6 @@ def install_extras(svc, pack_id: str, actor: str) -> dict:  # noqa: ANN001
 def install_all(svc, pack_id: str, actor: str, rebuild: bool = False) -> dict:  # noqa: ANN001
     out = install(pack_id, demo_dir=svc.app.demo_dir, runtime=svc.helios, config=svc.config, actor=actor, rebuild=rebuild)
     out["extras"] = install_extras(svc, pack_id, actor)
+    from semantic_forge.demo import seed
+    out["seeded"] = seed.seed(svc, pack_id, actor)       # products, a second revision and pre-run checks
     return out

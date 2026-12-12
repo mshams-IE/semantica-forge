@@ -154,7 +154,8 @@ class GovernanceService:
                 results.append(row)
                 continue
             t = time.monotonic()
-            a = AskService(self.svc).ask(ident, q["question"], model=model_id, channel="evaluation")
+            a = AskService(self.svc).ask(ident, q["question"], model=model_id, channel="evaluation",
+                                         limit=int(self.svc.config.policy("policy.query.row_limit")))   # compare complete results
             g = {"status": a["status"], "ms": int((time.monotonic() - t) * 1000), "planner": a.get("planner"), "trace": a.get("trace_id"),
                  "metrics": (a.get("plan") or {}).get("metrics"), "grounded_on": sorted(set((a.get("plan") or {}).get("metrics") or []) & set(q.get("grounding", [])))}
             if a["status"] == "answered":

@@ -150,6 +150,50 @@ class ProductService:
         self.svc.audit.record(ident.username, "product.create", target=pid, details={"model": body["model_id"], "datasets": len(datasets)})
         return self.get(pid)
 
+    def from_answer(self, ident: Identity, trace_id: str) -> dict:
+        """A draft data product prefilled from an answered question: the model, its metrics and the
+        datasets the answer used, the question as purpose and example, and starter quality rules."""
+        import hashlib
+        import re as _re
+
+        from semantic_forge.db import QueryTrace
+        with self.svc.db.session() as s:
+            t = s.get(QueryTrace, trace_id)
+            if not t or (t.actor != ident.username and not ident.has(Role.REVIEWER)):
+                raise ProductError("no such answer")
+            if t.status != "answered" or not t.model_id:
+                raise ProductError("only an answered question can become a data product")
+            question, model, plan = t.question, t.model_id, dict(t.plan or {})
+        doc = self._model_doc(model)
+        fact_of = {m["name"]: json.loads(m["custom_extensions"][0]["data"]).get("dataset", "").split(".")[-1]
+                   for m in doc.get("metrics", []) if m.get("custom_extensions")}
+        metrics = [m for m in plan.get("metrics", []) if m in fact_of]
+        dim_refs = [d.split(".") for d in plan.get("dimensions") or []]
+        datasets = list(dict.fromkeys([fact_of[m] for m in metrics] + [d[-2] for d in dim_refs if len(d) >= 3]
+                                      + [f["column"].split(".")[-2] for f in plan.get("filters") or [] if f.get("column", "").count(".") >= 2]))
+        words = _re.findall(r"[a-z0-9]+", " ".join(m.replace("_", " ") for m in metrics).lower())[:5]
+        base = "-".join(words) or "answer"
+        pid = f"{base[:48].strip('-')}-{hashlib.sha256(question.encode()).hexdigest()[:4]}"
+        while True:
+            with self.svc.db.session() as s:
+                if not s.get(DataProduct, pid):
+                    break
+            pid = f"{pid[:56]}-{hashlib.sha256(pid.encode()).hexdigest()[:3]}"
+        name = question.strip().rstrip("?")
+        name = (name[:1].upper() + name[1:])[:120]
+        self.create(ident, {"id": pid, "name": name, "model_id": model, "datasets": datasets, "metrics": metrics,
+                                      "purpose": f"Answers \u201c{question.strip()}\u201d and related questions, from approved semantics.",
+                                      "owner": ident.username, "tags": ["from-ask"]})
+        quality = [{"dataset": d[-2], "field": d[-1], "rule": "not_null", "description": f"{d[-1]} is always present"} for d in dim_refs if len(d) >= 3]
+        quality += [{"dataset": ds, "field": "", "rule": "row_count_min", "value": "1", "description": f"{ds} is not empty"} for ds in datasets[:1]]
+        with self.svc.db.session() as s:
+            p = s.get(DataProduct, pid)
+            spec = dict(p.spec)
+            spec.update(quality=quality, example_questions=[question.strip()], filters=plan.get("filters") or [])
+            p.spec = spec
+        self.svc.audit.record(ident.username, "product.from_answer", target=pid, details={"trace": trace_id})
+        return self.get(pid) | {"created_from": trace_id}
+
     def update(self, ident: Identity, pid: str, row_version: int, changes: dict) -> dict:
         with self.svc.db.session() as s:
             p = s.get(DataProduct, pid)

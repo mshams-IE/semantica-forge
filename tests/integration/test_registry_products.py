@@ -17,8 +17,11 @@ def demo(client):
 
 def test_registry_document_validate_import_diff_and_rollback(demo):
     info = demo.get("/api/registry/models/refinery").json()
-    assert info["active"] and len(info["revisions"]) == 1 and info["revisions"][0]["active"]
+    # the demo pack ships two revisions: curated, then one added metric (so diff and rollback have history)
+    assert info["active"] and len(info["revisions"]) == 2 and info["revisions"][0]["active"]
     first = info["active"]
+    seeded = demo.get(f"/api/registry/models/refinery/diff?a={info['revisions'][1]['id']}&b={first}").json()
+    assert seeded["metrics"]["added"] == ["emergency_work_order_count"] and not seeded["metrics"]["removed"]
     text = demo.get("/api/registry/models/refinery/document").text
     doc = yaml.safe_load(text)
     assert doc["name"] == "refinery"
@@ -33,7 +36,7 @@ def test_registry_document_validate_import_diff_and_rollback(demo):
     assert r.status_code == 200, r.text
     second = r.json()["revision"]
     info = demo.get("/api/registry/models/refinery").json()
-    assert info["active"] == second and len(info["revisions"]) == 2
+    assert info["active"] == second and len(info["revisions"]) == 3
 
     d = demo.get(f"/api/registry/models/refinery/diff?a={first}&b={second}").json()
     assert d["metrics"]["removed"] == ["avg_reading"]
@@ -43,7 +46,7 @@ def test_registry_document_validate_import_diff_and_rollback(demo):
     r = demo.post("/api/registry/models/refinery/activate", json={"revision_id": first, "expected_sequence": info["active_sequence"]})
     assert r.status_code == 200 and r.json()["previous"] == second
     info = demo.get("/api/registry/models/refinery").json()
-    assert info["active"] == first and len(info["activations"]) == 3
+    assert info["active"] == first and len(info["activations"]) == 4
     from semantic_forge.security.identity import Identity, Role
     h = demo.app.state.services.helios.facade(Identity("alice", frozenset({Role.CONSUMER}), "local"))
     assert h.query(["avg_reading"], model="refinery").records()      # the restored metric works again
@@ -92,7 +95,8 @@ def test_product_lifecycle_contract_versions_and_catalog(demo):
         p = r.json()
     assert p["status"] == "active" and p["spec"]["pinned_revision"]
     cat = demo.get("/api/catalog?q=limits").json()
-    assert [c["id"] for c in cat] == ["equipment-health"] and cat[0]["version"] == 1
+    hit = next(c for c in cat if c["id"] == "equipment-health")
+    assert hit["version"] == 1 and {c["id"] for c in cat} <= {"equipment-health", "pump-reliability"}
 
     # read-only once published; new version → edit → publish → compare
     assert demo.patch("/api/products/equipment-health", json={"row_version": p["row_version"], "name": "x"}).status_code == 422

@@ -129,6 +129,7 @@ def test_ask_page_answers_with_evidence(server):
         page.goto(server + "/ask")
         page.get_by_label("Your question").fill("Overdue work order count by production unit name")
         page.get_by_role("button", name="Ask").click()
+        page.get_by_role("button", name="Why trust this", exact=False).first.click(timeout=30000)
         page.get_by_text("Definitions used").wait_for(timeout=30000)
         page.locator(".result-chart canvas").first.wait_for()
         page.get_by_role("button", name="Show the SQL Helios compiled").click()
